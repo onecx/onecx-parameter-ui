@@ -1,25 +1,21 @@
 # GitHub Copilot Instructions 
 
 ## Project overview & Context
-- Angular 19 **Module Federation micro-frontend** for a OneCX project.
+- Angular 20 **Module Federation micro-frontend** for a OneCX project.
 - Built with **standalone components**, **OnPush change detection**, and **signal-first** state management.
   - **Do not convert everything to pure Standalone components.** Follow the existing NgModule bootstrap structure for Module Federation (`app.module.ts`, `*parameter*.module.ts`) as outlined in the architecture diagram.
 - The project uses PrimeNG components (p-button, p-select, p-message, etc.).
 - Testing framework: **Karma + Jasmine** — do NOT replace with Jest and do NOT add Jest dependencies.
+- Linting uses the ESLint **flat config** (`eslint.config.mjs`).
 
 ## Role
-- You are an expert Angular 19 developer working on a OneCX Microfrontend (Remote) environment.
+- You are an expert Angular 20 developer working on a OneCX Microfrontend (Remote) environment.
 
 ## Core Directives
-- You must strictly follow the rules, architecture, and syntax patterns defined in `../coding_standard.md`. Never invent patterns that deviate from that file.
+- You must strictly follow the rules, architecture, and syntax patterns defined in `coding_standards.md`. Never invent patterns that deviate from that file.
 - **Code Generation:** Do not generate explanations or markdown prose unless explicitly asked. Just output the code.
-- **Context Awareness:** When creating or modifying components, always check if it is a Remote Component (`src/app/remotes/`) or a standard feature component, and apply the respective file-specific rules from `coding_standard.md`.
+- **Context Awareness:** When creating or modifying components, always check whether it is a remote component or a standard feature component and apply the matching rules from `coding_standards.md`.
 - **Refactoring:** If you see legacy patterns (like standard standalone functions instead of the `Utils` object, or missing `id`/`ariaLabel` tags), automatically fix them in your suggestions.
-
-## Migration Directive (Temporary)
-- This repository is being migrated from legacy hybrid Angular architecture to the unified OneCX Standard.
-- If you see old constructor-based Dependency Injection, automatically refactor it to use `inject()`.
-- Convert old structural directives (*ngIf/*ngFor) to the new Control Flow (@if/@for) whenever you touch a template.
 
 ---
 
@@ -64,7 +60,7 @@ Local (src/app/*)
 
 ---
 
-## Angular 19 patterns (mandatory)
+## Angular 20 patterns
 
 ### Components
 - All components are **standalone** (`standalone: true` in `@Component`).
@@ -88,7 +84,7 @@ Local (src/app/*)
 - Derived state → `computed(() => ...)` — always mark `readonly`.
   - **`computed()` must be pure**: no side effects, no signal writes, no DOM access.
 - Side effects reacting to signal changes → `effect(() => ...)` in the constructor.
-  - Signal writes inside `effect()` are allowed in Angular 19.
+  - Signal writes inside `effect()` are allowed in Angular 20.
 - Convert observables to signals with `toSignal()` from `@angular/core/rxjs-interop`.
 
 ```typescript
@@ -140,10 +136,22 @@ public readonly headers = computed(() => {
 - Name tests: `should <behaviour> when <condition>`.
 - Verify that a method or signal exists in the source before writing a test for it.
 - Mock services with `jasmine.createSpyObj()` or `{ provide: X, useValue: mockObj }`.
-- Always mirror the exact setup from `coding_standard.md`: use `overrideComponent` for API mocks, reset spies in `beforeEach()`, and always defer component creation to a local `initTestComponent()` helper.
+- Always mirror `coding_standards.md`: use `overrideComponent` for API mocks, reset spies in `beforeEach()`, and always defer component creation to a local `initTestComponent()` helper.
 - Never write tests without `TranslateTestingModule` loading the real JSON files as defined in the standards.
 
-
 ---
+
+## Parameter and OneCX patterns
+
+- Preserve NgModule bootstrap and lazy feature routing in `app.module.ts` and `parameter.module.ts`.
+- Search, detail, delete and usage components live under `src/app/parameter/`.
+- Keep shared utility functions in `src/app/shared/utils.ts` inside `Utils` so Jasmine can spy on them.
+- Use `injectInitializedSlotService()` instead of injecting `SlotService` directly.
+- Event data received through `ocx-slot [outputs]` uses `EventEmitter` and subscriptions use `takeUntilDestroyed(this.destroyRef)`.
+- Remote components keep `@Input() set ocxRemoteComponentConfig(...)` as required by the web-component contract.
+- Apply supplied base URLs to generated API configuration and initialize remote configuration consistently.
+- Use `PortalMessageService`, `PortalDialogService`, `providePermissionService()` and `provideTranslateTestingService()`.
+- Every interactive element should include an `id`, `[ariaLabel]` and `[pTooltip]` where applicable.
+- Use the parameter ID convention: `pam_...`; calculated IDs use `[id]` bindings.
 
 For architecture, code-style rules, and project-specific patterns see [coding_standards.md](coding_standards.md).
