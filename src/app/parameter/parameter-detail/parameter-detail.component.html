@@ -68,8 +68,7 @@
                 <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
                   <p-select
                     id="pam_detail_form_product_name"
-                    class="input-field"
-                    styleClass="w-20rem text-responsive"
+                    class="input-field w-20rem text-responsive"
                     panelStyleClass="w-20rem"
                     formControlName="productName"
                     [options]="productOptions"
@@ -90,8 +89,7 @@
                 <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
                   <p-select
                     id="pam_detail_form_app_id"
-                    class="input-field"
-                    styleClass="w-20rem text-responsive"
+                    class="input-field w-20rem text-responsive"
                     panelStyleClass="w-20rem"
                     formControlName="applicationId"
                     [options]="appOptions"
@@ -203,7 +201,7 @@
                         type="text"
                         [binary]="true"
                         id="pam_detail_form_value"
-                        styleClass="ml-3 cursor-auto shadow-none"
+                        class="ml-3 cursor-auto shadow-none"
                         formControlName="valueBoolean"
                         [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
                         tooltipPosition="top"
@@ -301,7 +299,7 @@
                       type="text"
                       [binary]="true"
                       id="pam_detail_form_import_value"
-                      styleClass="ml-3 cursor-auto shadow-none"
+                      class="ml-3 cursor-auto shadow-none"
                       formControlName="importValueBoolean"
                       [pTooltip]="'PARAMETER.TOOLTIPS.IMPORT_VALUE' | translate"
                       tooltipPosition="top"
@@ -365,7 +363,7 @@
                 <div class="ml-2 sm:ml-3 mb-1">
                   <p-checkbox
                     inputId="pam_detail_field_operator"
-                    styleClass="cursor-auto shadow-none"
+                    class="cursor-auto shadow-none"
                     [disabled]="true"
                     [value]="parameter.operator"
                     [binary]="true"

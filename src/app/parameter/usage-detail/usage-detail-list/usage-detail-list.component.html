@@ -13,7 +13,6 @@
   <p-table
     #dataTable
     id="pam_usage_detail_list_table"
-    styleClass=""
     [value]="data"
     dataKey="id"
     [columns]="filteredColumns"
@@ -151,7 +150,7 @@
                         type="text"
                         [binary]="true"
                         id="pam_usage_detail_form_value_used"
-                        styleClass="ml-3 cursor-auto shadow-none"
+                        class="ml-3 cursor-auto shadow-none"
                         [value]="rowData.usedValue"
                         [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
                         tooltipPosition="top"
@@ -224,7 +223,7 @@
                         type="text"
                         [binary]="true"
                         id="pam_usage_detail_form_value_default"
-                        styleClass="ml-3 cursor-auto shadow-none"
+                        class="ml-3 cursor-auto shadow-none"
                         [value]="rowData.defaultValue"
                         [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
                         tooltipPosition="top"
