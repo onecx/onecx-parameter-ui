@@ -2,15 +2,17 @@ import { DatePipe } from '@angular/common'
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core'
 import { ReactiveFormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { TooltipModule } from 'primeng/tooltip'
-import { FloatLabelModule } from 'primeng/floatlabel'
-import { CheckboxModule } from 'primeng/checkbox'
-import { FieldsetModule } from 'primeng/fieldset'
+
 import { ButtonModule } from 'primeng/button'
-import { TableModule } from 'primeng/table'
+import { CheckboxModule } from 'primeng/checkbox'
+import { DividerModule } from 'primeng/divider'
+import { FieldsetModule } from 'primeng/fieldset'
+import { FloatLabelModule } from 'primeng/floatlabel'
 import { MessageModule } from 'primeng/message'
 import { InputTextModule } from 'primeng/inputtext'
+import { TableModule } from 'primeng/table'
 import { TextareaModule } from 'primeng/textarea'
+import { TooltipModule } from 'primeng/tooltip'
 
 import { AngularAcceleratorModule } from '@onecx/angular-accelerator'
 
@@ -44,6 +46,7 @@ type ExtendedColumn = Column & {
     ButtonModule,
     CheckboxModule,
     DatePipe,
+    DividerModule,
     FieldsetModule,
     FloatLabelModule,
     InputTextModule,
