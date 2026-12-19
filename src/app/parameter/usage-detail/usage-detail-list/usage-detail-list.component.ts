@@ -4,7 +4,6 @@ import { ReactiveFormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 
 import { ButtonModule } from 'primeng/button'
-import { CheckboxModule } from 'primeng/checkbox'
 import { DividerModule } from 'primeng/divider'
 import { FieldsetModule } from 'primeng/fieldset'
 import { FloatLabelModule } from 'primeng/floatlabel'
@@ -44,7 +43,6 @@ type ExtendedColumn = Column & {
   imports: [
     AngularAcceleratorModule,
     ButtonModule,
-    CheckboxModule,
     DatePipe,
     DividerModule,
     FieldsetModule,

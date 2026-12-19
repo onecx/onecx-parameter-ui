@@ -1,5 +1,5 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, OnInit } from '@angular/core'
 import { AsyncPipe, DatePipe } from '@angular/common'
-import { ChangeDetectionStrategy, Component, EventEmitter, inject, OnInit } from '@angular/core'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { BehaviorSubject, catchError, combineLatest, finalize, map, tap, Observable, of, ReplaySubject } from 'rxjs'
@@ -8,18 +8,19 @@ import { ButtonModule } from 'primeng/button'
 import { FloatLabelModule } from 'primeng/floatlabel'
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon'
 import { InputGroupModule } from 'primeng/inputgroup'
+import { InputTextModule } from 'primeng/inputtext'
 import { MessageModule } from 'primeng/message'
 import { RippleModule } from 'primeng/ripple'
 import { TooltipModule } from 'primeng/tooltip'
 
 import {
+  AngularAcceleratorModule,
   Action,
   ColumnType,
   DataSortDirection,
   DataTableColumn,
   Filter,
-  Sort,
-  AngularAcceleratorModule
+  Sort
 } from '@onecx/angular-accelerator'
 import { PortalMessageService, UserService } from '@onecx/angular-integration-interface'
 import { SlotService } from '@onecx/angular-remote-components'
@@ -30,12 +31,14 @@ import {
   HistoriesAPIService,
   HistoryPageResult,
   ParameterSearchCriteria,
-  Product
+  Product,
+  Parameter
 } from 'src/app/shared/generated'
 import { Utils } from 'src/app/shared/utils'
-import { UsageDetailComponent } from '../usage-detail/usage-detail.component'
 import { ParameterCriteriaComponent } from '../parameter-criteria/parameter-criteria.component'
 import { ParameterDetailComponent } from '../parameter-detail/parameter-detail.component'
+
+import { UsageDetailComponent } from '../usage-detail/usage-detail.component'
 
 export type ChangeMode = 'VIEW' | 'COPY' | 'CREATE' | 'EDIT'
 export type ExtendedHistory = History & {
@@ -89,14 +92,15 @@ export type ProductAbstract = {
     FloatLabelModule,
     InputGroupAddonModule,
     InputGroupModule,
+    InputTextModule,
     MessageModule,
-    PortalPageComponent,
     RippleModule,
     TooltipModule,
     TranslateModule,
     // components
     ParameterCriteriaComponent,
     ParameterDetailComponent,
+    PortalPageComponent,
     UsageDetailComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,6 +115,7 @@ export class UsageSearchComponent implements OnInit {
   private readonly translate = inject(TranslateService)
   private readonly msgService = inject(PortalMessageService)
   private readonly historyApi = inject(HistoriesAPIService)
+  private readonly cdr = inject(ChangeDetectorRef)
 
   // dialog
   public loading = false
@@ -138,6 +143,7 @@ export class UsageSearchComponent implements OnInit {
   public metaData$!: Observable<AllMetaData>
   public usedProducts$ = new ReplaySubject<Product[]>(1) // getting data from bff endpoint
   public itemId: string | undefined // used on detail
+  public item4DetailP: Parameter | undefined
   public item4Detail: ExtendedHistory | undefined
   public item4Delete: History | undefined // used on deletion
   // slot configuration: get product infos via remote component
@@ -352,7 +358,10 @@ export class UsageSearchComponent implements OnInit {
           console.error('getAllHistoryLatest', err)
           return of([] as UsageTableRow[])
         }),
-        finalize(() => (this.loading = false))
+        finalize(() => {
+          this.loading = false
+          this.cdr.markForCheck()
+        })
       )
       .subscribe((rows) => {
         this.allRows = rows
@@ -394,11 +403,18 @@ export class UsageSearchComponent implements OnInit {
     ev?.stopPropagation()
     this.changeMode = mode
     this.item4Detail = item // do not manipulate this item here
+    this.item4DetailP = {
+      id: item?.parameterId,
+      name: item?.name,
+      applicationId: item?.applicationId,
+      productName: item?.productName
+    }
     this.displayDetailDialog = true
   }
   public onCloseDetail(refresh: boolean): void {
     this.displayDetailDialog = false
     this.itemId = undefined
+    this.item4DetailP = undefined
     if (refresh) {
       this.onReload()
     }
@@ -408,11 +424,18 @@ export class UsageSearchComponent implements OnInit {
   public onUsage(ev: Event, item: ExtendedHistory) {
     ev.stopPropagation()
     this.item4Detail = item
+    this.item4DetailP = {
+      id: item?.parameterId,
+      name: item?.name,
+      applicationId: item?.applicationId,
+      productName: item?.productName
+    }
     this.displayUsageDialog = true
   }
   public onCloseUsage() {
     this.displayUsageDialog = false
     this.item4Detail = undefined
+    this.item4DetailP = undefined
   }
 
   public onColumnsChange(activeIds: string[]): void {

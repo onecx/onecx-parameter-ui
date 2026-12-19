@@ -121,8 +121,8 @@
     <ng-template #expandedrow let-rowData let-index="rowIndex" let-columns="columns">
       <tr class="">
         <td [attr.colspan]="columns.length + 1">
-          <div class="flex flex-row flex-wrap gap-4 justify-content-around align-items-start">
-            <!-- STANDARD -->
+          <div class="flex flex-row flex-wrap row-gap-3 justify-content-evenly">
+            <!-- USED VALUE -->
             <div class="flex flex-column row-gap-2">
               <div class="font-bold">{{ 'USAGE.USED_VALUE' | translate }}</div>
               <div class="mt-3 flex flex-row flex-wrap gap-3">
@@ -131,17 +131,7 @@
                 } @else {
                   <div class="flex-grow-1">
                     @if (rowData.valueType === 'BOOLEAN') {
-                      <p-checkbox
-                        type="text"
-                        [binary]="true"
-                        id="pam_usage_detail_form_value_used"
-                        class="ml-3 cursor-auto shadow-none"
-                        [value]="rowData.usedValue"
-                        [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
-                        tooltipPosition="top"
-                        tooltipEvent="hover"
-                        >{{ 'PARAMETER.VALUE' | translate }}</p-checkbox
-                      >
+                      {{ rowData.usedValue }}
                     } @else {
                       <p-floatlabel variant="on">
                         @if (rowData.valueType === 'OBJECT') {
@@ -181,8 +171,10 @@
                 }
               </div>
             </div>
+
             <p-divider layout="vertical" class="align-self-stretch"></p-divider>
-            <!-- STANDARD -->
+
+            <!-- STANDARD / DEFAULT VALUE-->
             <div class="flex flex-column row-gap-2">
               <div class="font-bold">{{ 'USAGE.DEFAULT_VALUE' | translate }}</div>
               <div class="mt-3 flex flex-row flex-wrap gap-3">
@@ -191,17 +183,7 @@
                 } @else {
                   <div class="flex-grow-1">
                     @if (rowData.defaultValueType === 'BOOLEAN') {
-                      <p-checkbox
-                        type="text"
-                        [binary]="true"
-                        id="pam_usage_detail_form_value_default"
-                        class="ml-3 cursor-auto shadow-none"
-                        [value]="rowData.defaultValue"
-                        [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
-                        tooltipPosition="top"
-                        tooltipEvent="hover"
-                        >{{ 'PARAMETER.VALUE' | translate }}</p-checkbox
-                      >
+                      {{ rowData.defaultValue }}
                     } @else {
                       <p-floatlabel variant="on">
                         @if (rowData.defaultValueType === 'OBJECT') {

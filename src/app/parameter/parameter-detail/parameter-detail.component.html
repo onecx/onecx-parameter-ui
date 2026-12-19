@@ -1,5 +1,6 @@
-@if (visible) {
+@if (visible && parameter) {
   <p-dialog
+    #dialog
     [header]="'DIALOG.DETAIL.' + changeMode + '.HEADER' | translate"
     [visible]="true"
     (visibleChange)="visibleChange.emit(false)"
@@ -7,7 +8,7 @@
     [closable]="true"
     [draggable]="true"
     [resizable]="true"
-    [style]="{ width: '620px' }"
+    [style]="{ 'min-width': '650px' }"
     [breakpoints]="{
       '992px': '72vw',
       '848px': '80vw',
@@ -16,10 +17,20 @@
       '650px': '100vw'
     }"
   >
-    @if (exceptionKey) {
-      <p-message id="am_detail_message_error" severity="error">{{ exceptionKey | translate }}</p-message>
+    @if (loading) {
+      <div class="m-1 w-fit">
+        <p-message id="pam_detail_message_loading" severity="info">
+          {{ 'ACTIONS.LOADING' | translate }}
+        </p-message>
+      </div>
+    } @else if (exceptionKey) {
+      <div class="m-1 w-fit">
+        <p-message id="pam_detail_message_error" severity="error">
+          {{ exceptionKey | translate }}
+        </p-message>
+      </div>
     } @else {
-      <p-tabs [(value)]="activeTab" [formGroup]="formGroup" errorTailor>
+      <p-tabs [(value)]="activeTab" [formGroup]="formGroup" (valueChange)="dialog.focus()">
         <p-tablist>
           <p-tab value="0">
             <span
@@ -63,9 +74,9 @@
 
         <p-tabpanels>
           <p-tabpanel value="0">
-            <div class="flex flex-column row-gap-4">
+            <div class="pt-2 flex flex-column row-gap-4">
               <div class="flex flex-row flex-wrap gap-4 justify-content-between">
-                <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
+                <p-floatlabel class="flex-grow-1" variant="on">
                   <p-select
                     id="pam_detail_form_product_name"
                     class="input-field w-20rem text-responsive"
@@ -86,7 +97,7 @@
                     {{ 'PARAMETER.PRODUCT_NAME' | translate }}
                   </label>
                 </p-floatlabel>
-                <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
+                <p-floatlabel class="flex-grow-1" variant="on">
                   <p-select
                     id="pam_detail_form_app_id"
                     class="input-field w-20rem text-responsive"
@@ -109,7 +120,7 @@
               </div>
 
               <div class="flex flex-row gap-4">
-                <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
+                <p-floatlabel class="flex-grow-1" variant="on">
                   <input
                     pInputText
                     type="text"
@@ -128,7 +139,7 @@
               </div>
 
               <div class="flex flex-row gap-4">
-                <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
+                <p-floatlabel class="flex-grow-1" variant="on">
                   <input
                     pInputText
                     type="text"
@@ -145,7 +156,7 @@
               </div>
 
               <div class="flex flex-row gap-4">
-                <p-floatlabel class="flex-grow-1" variant="on" controlErrorAnchor>
+                <p-floatlabel class="flex-grow-1" variant="on">
                   <textarea
                     pInputTextarea
                     id="pam_detail_form_description"
@@ -174,6 +185,7 @@
               };
               as validationStatus
             ) {
+              <!-- VALUE TYPE selection -->
               <div class="mb-4 flex flex-row flex-wrap justify-content-center align-items-center gap-3">
                 <div class="">{{ 'PARAMETER.VALUE.TYPE' | translate }}</div>
                 <div class="slim-selectbutton search-criteria-selectbutton">
@@ -191,12 +203,13 @@
                   </p-selectButton>
                 </div>
               </div>
+              <!-- VALUE -->
               @if (ValueType.value === 'UNKNOWN') {
                 {{ 'PARAMETER.VALUE.EMPTY' | translate }}
               } @else {
                 <div class="relative p-fluid">
-                  <div class="mt-3 mb-4">
-                    @if (ValueType.value === 'BOOLEAN') {
+                  @if (ValueType.value === 'BOOLEAN') {
+                    <div class="mt-3 mb-4 flex flex-row gap-3">
                       <p-checkbox
                         type="text"
                         [binary]="true"
@@ -207,13 +220,11 @@
                         tooltipPosition="top"
                         tooltipEvent="hover"
                       />
-                      <label for="pam_detail_form_import_value" class="ml-2">
+                      <label for="pam_detail_form_import_value">
                         {{ 'PARAMETER.VALUE' | translate }}
                       </label>
-                    }
-                  </div>
-
-                  @if (ValueType.value !== 'BOOLEAN') {
+                    </div>
+                  } @else {
                     <p-floatlabel variant="on">
                       @if (ValueType.value !== 'OBJECT') {
                         <input
@@ -455,7 +466,7 @@
 
     <ng-template pTemplate="footer">
       <div class="flex flex-wrap justify-content-end gap-2 mb-1">
-        @if (exceptionKey || changeMode === 'VIEW') {
+        @if (loading || exceptionKey || changeMode === 'VIEW') {
           <p-button
             id="pam_detail_action_close"
             icon="pi pi-times"

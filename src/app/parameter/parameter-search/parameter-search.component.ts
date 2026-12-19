@@ -1,27 +1,28 @@
-import { AsyncPipe, DatePipe } from '@angular/common'
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, OnInit } from '@angular/core'
+import { AsyncPipe, DatePipe } from '@angular/common'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { BehaviorSubject, catchError, combineLatest, finalize, map, tap, Observable, of, ReplaySubject } from 'rxjs'
 
-import { TooltipModule } from 'primeng/tooltip'
 import { ButtonModule } from 'primeng/button'
 import { FloatLabelModule } from 'primeng/floatlabel'
-import { InputGroupModule } from 'primeng/inputgroup'
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon'
-import { MessageModule } from 'primeng/message'
+import { InputGroupModule } from 'primeng/inputgroup'
 import { InputTextModule } from 'primeng/inputtext'
+import { MessageModule } from 'primeng/message'
+import { RippleModule } from 'primeng/ripple'
+import { TooltipModule } from 'primeng/tooltip'
 
-import { PortalMessageService, UserService } from '@onecx/angular-integration-interface'
 import {
-  Action,
   AngularAcceleratorModule,
+  Action,
   ColumnType,
   DataSortDirection,
   DataTableColumn,
   Filter,
   Sort
 } from '@onecx/angular-accelerator'
+import { PortalMessageService, UserService } from '@onecx/angular-integration-interface'
 import { SlotService } from '@onecx/angular-remote-components'
 import { PortalPageComponent } from '@onecx/angular-utils'
 
@@ -92,13 +93,14 @@ export type ProductAbstract = {
     InputGroupModule,
     InputTextModule,
     MessageModule,
-    PortalPageComponent,
+    RippleModule,
     TooltipModule,
     TranslateModule,
     // components
     ParameterCriteriaComponent,
     ParameterDetailComponent,
     ParameterDeleteComponent,
+    PortalPageComponent,
     UsageDetailComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,7 +116,7 @@ export class ParameterSearchComponent implements OnInit {
   private readonly translate = inject(TranslateService)
   private readonly msgService = inject(PortalMessageService)
   private readonly parameterApi = inject(ParametersAPIService)
-  private readonly cd = inject(ChangeDetectorRef)
+  private readonly cdr = inject(ChangeDetectorRef)
 
   public loading = false
   public exceptionKey: string | undefined = undefined
@@ -343,7 +345,7 @@ export class ParameterSearchComponent implements OnInit {
         }),
         finalize(() => {
           this.loading = false
-          this.cd.markForCheck()
+          this.cdr.markForCheck()
         })
       )
       .subscribe((rows) => {

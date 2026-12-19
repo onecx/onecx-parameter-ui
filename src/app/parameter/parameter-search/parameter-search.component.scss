@@ -13,17 +13,23 @@
 @include fix-pi-icon-colors;
 
 :host ::ng-deep {
-  .ocx-content > div {
+  .ocx-content .ocx-card {
     margin-bottom: 0;
     padding: 0.5rem;
+    box-shadow:
+      rgba(60, 64, 67, 0.3) 0px 1px 2px 0px,
+      rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
   }
 
   .p-datatable {
     .p-datatable-thead > tr > th {
       border-bottom-width: 2px;
     }
-    thead th:first-child {
-      text-align: center;
+    thead th {
+      white-space: nowrap;
+      &:first-child {
+        text-align: center;
+      }
     }
   }
   --table-body-cell-padding: 0.5rem;

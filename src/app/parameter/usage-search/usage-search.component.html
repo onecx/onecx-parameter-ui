@@ -14,6 +14,7 @@
       type="USAGE"
       [actions]="actions"
       [criteria]="criteria"
+      [ocxLoadingIndicator]="loading"
       [usedProducts]="metaData.usedProducts"
       (searchEmitter)="onSearch($event)"
       (resetSearchEmitter)="onCriteriaReset()"
@@ -23,10 +24,6 @@
       @if (exceptionKey || exceptionKeyMeta) {
         <p-message id="pam_usage_search_message_error" severity="error" styleClass="m-3 w-fit">
           {{ exceptionKey ? (exceptionKey | translate) : (exceptionKeyMeta ?? '' | translate) }}
-        </p-message>
-      } @else if (loading) {
-        <p-message id="pam_usage_search_message_loading" severity="info" styleClass="m-3 w-fit">
-          {{ 'ACTIONS.LOADING' | translate }}
         </p-message>
       } @else {
         <ocx-interactive-data-view
@@ -224,14 +221,16 @@
         </ocx-interactive-data-view>
       }
       <!-- DETAIL -->
-      <app-parameter-detail
-        [visible]="displayDetailDialog"
-        (visibleChange)="onCloseDetail($event)"
-        [parameter]="{ id: item4Detail?.parameterId }"
-        [allProducts]="metaData.allProducts"
-        [changeMode]="changeMode"
-        [dateFormat]="dateFormat"
-      ></app-parameter-detail>
+      @if (metaData) {
+        <app-parameter-detail
+          [visible]="displayDetailDialog"
+          (visibleChange)="onCloseDetail($event)"
+          [parameter]="{ id: item4Detail?.parameterId }"
+          [allProducts]="metaData.allProducts"
+          [changeMode]="changeMode"
+          [dateFormat]="dateFormat"
+        ></app-parameter-detail>
+      }
     </ocx-content>
   }
 </ocx-portal-page>
@@ -240,5 +239,6 @@
   [visible]="displayUsageDialog"
   (visibleChange)="onCloseUsage()"
   [history]="item4Detail"
+  [parameter]="{ id: item4Detail?.parameterId }"
   [dateFormat]="dateFormat"
 ></app-usage-detail>
