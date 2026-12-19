@@ -1,46 +1,48 @@
-<p-dialog
-  [header]="'DIALOG.USAGE.HEADER' | translate"
-  [visible]="visible"
-  (visibleChange)="visibleChange.emit($event)"
-  [modal]="true"
-  [closable]="true"
-  [draggable]="true"
-  [resizable]="true"
-  [maximizable]="true"
-  [style]="{ 'max-width': '800px' }"
-  [breakpoints]="{
-    '992px': '80vw',
-    '768px': '95vw',
-    '630px': '100vw'
-  }"
->
-  <app-usage-detail-criteria
-    [history]="history"
-    [parameter]="parameter"
-    (criteriaEmitter)="onSearch($event)"
-  ></app-usage-detail-criteria>
+@if (visible && parameter) {
+  <p-dialog
+    [header]="'DIALOG.USAGE.HEADER' | translate"
+    [visible]="true"
+    (visibleChange)="visibleChange.emit($event)"
+    [modal]="true"
+    [closable]="true"
+    [draggable]="true"
+    [resizable]="true"
+    [maximizable]="true"
+    [style]="{ 'max-width': '800px' }"
+    [breakpoints]="{
+      '992px': '80vw',
+      '768px': '95vw',
+      '630px': '100vw'
+    }"
+  >
+    <app-usage-detail-criteria
+      [history]="history"
+      [parameter]="parameter"
+      (criteriaEmitter)="onSearch($event)"
+    ></app-usage-detail-criteria>
 
-  <app-usage-detail-list
-    [loading]="loading"
-    [exceptionKey]="exceptionKey"
-    [history]="history"
-    [parameter]="parameter"
-    [dateFormat]="dateFormat"
-    [data]="(data$ | async) ?? []"
-  ></app-usage-detail-list>
+    <app-usage-detail-list
+      [loading]="loading"
+      [exceptionKey]="exceptionKey"
+      [history]="history"
+      [parameter]="parameter"
+      [dateFormat]="dateFormat"
+      [data]="(data$ | async) ?? []"
+    ></app-usage-detail-list>
 
-  <ng-template pTemplate="footer">
-    <div class="flex flex-wrap justify-content-end gap-2 mb-1">
-      <p-button
-        id="pam_usage_detail_action_close"
-        icon="pi pi-times"
-        (onClick)="visibleChange.emit(false)"
-        [label]="'ACTIONS.NAVIGATION.CLOSE' | translate"
-        [ariaLabel]="'ACTIONS.NAVIGATION.CLOSE' | translate"
-        [pTooltip]="'ACTIONS.NAVIGATION.CLOSE.TOOLTIP' | translate"
-        tooltipPosition="top"
-        tooltipEvent="hover"
-      ></p-button>
-    </div>
-  </ng-template>
-</p-dialog>
+    <ng-template pTemplate="footer">
+      <div class="flex flex-wrap justify-content-end gap-2 mb-1">
+        <p-button
+          id="pam_usage_detail_action_close"
+          icon="pi pi-times"
+          (onClick)="visibleChange.emit(false)"
+          [label]="'ACTIONS.NAVIGATION.CLOSE' | translate"
+          [ariaLabel]="'ACTIONS.NAVIGATION.CLOSE' | translate"
+          [pTooltip]="'ACTIONS.NAVIGATION.CLOSE.TOOLTIP' | translate"
+          tooltipPosition="top"
+          tooltipEvent="hover"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+}

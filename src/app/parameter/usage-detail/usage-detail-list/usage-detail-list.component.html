@@ -1,15 +1,12 @@
 @if (loading) {
-  <p-message id="pam_usage_detail_message_loading" severity="info" styleClass="my-3">{{
-    'ACTIONS.LOADING' | translate
-  }}</p-message>
-}
-@if (exceptionKey) {
-  <p-message id="pam_usage_detail_message_error" severity="error" styleClass="my-3">{{
-    exceptionKey | translate
-  }}</p-message>
-}
-
-@if (!loading && !exceptionKey) {
+  <p-message id="pam_usage_detail_message_loading" severity="info" styleClass="my-3">
+    {{ 'ACTIONS.LOADING' | translate }}
+  </p-message>
+} @else if (exceptionKey) {
+  <p-message id="pam_usage_detail_message_error" severity="error" styleClass="my-3">
+    {{ exceptionKey | translate }}
+  </p-message>
+} @else {
   <p-table
     #dataTable
     id="pam_usage_detail_list_table"
@@ -125,25 +122,13 @@
       <tr class="">
         <td [attr.colspan]="columns.length + 1">
           <div class="flex flex-row flex-wrap gap-4 justify-content-around align-items-start">
-            <p-fieldset
-              [toggleable]="false"
-              [collapsed]="false"
-              [styleClass]="'px-2 w-full' + (index % 2 === 1 ? ' surface-100' : '')"
-              [style]="{ 'margin-top': '-0.5rem' }"
-            >
-              <ng-template pTemplate="header">{{ 'USAGE.USED_VALUE' | translate }} </ng-template>
-              <div class="mt-1 flex flex-row flex-wrap gap-3">
+            <!-- STANDARD -->
+            <div class="flex flex-column row-gap-2">
+              <div class="font-bold">{{ 'USAGE.USED_VALUE' | translate }}</div>
+              <div class="mt-3 flex flex-row flex-wrap gap-3">
                 @if (rowData.valueType === 'UNKNOWN') {
                   {{ 'PARAMETER.VALUE.EMPTY' | translate }}
-                }
-                @if (rowData.valueType !== 'UNKNOWN') {
-                  <div
-                    [pTooltip]="'PARAMETER.TOOLTIPS.VALUE.TYPE.DETAIL' | translate"
-                    tooltipPosition="top"
-                    tooltipEvent="hover"
-                  >
-                    {{ 'VALUE_TYPE.' + rowData.valueType | translate }}
-                  </div>
+                } @else {
                   <div class="flex-grow-1">
                     @if (rowData.valueType === 'BOOLEAN') {
                       <p-checkbox
@@ -157,22 +142,8 @@
                         tooltipEvent="hover"
                         >{{ 'PARAMETER.VALUE' | translate }}</p-checkbox
                       >
-                    }
-                    @if (rowData.valueType !== 'BOOLEAN') {
+                    } @else {
                       <p-floatlabel variant="on">
-                        @if (rowData.valueType !== 'OBJECT') {
-                          <input
-                            pInputText
-                            type="text"
-                            id="pam_usage_detail_form_value_used"
-                            class="mb-1 w-full text-responsive"
-                            [value]="rowData.usedValue"
-                            [ariaLabel]="'PARAMETER.VALUE' | translate"
-                            [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
-                            tooltipPosition="top"
-                            tooltipEvent="hover"
-                          />
-                        }
                         @if (rowData.valueType === 'OBJECT') {
                           <textarea
                             pTextarea
@@ -184,39 +155,40 @@
                             [pTooltip]="'USAGE.TOOLTIPS.USED_VALUE' | translate"
                             tooltipPosition="top"
                             tooltipEvent="hover"
+                            escape="false"
                           >
                           </textarea>
+                        } @else {
+                          <input
+                            pInputText
+                            type="text"
+                            id="pam_usage_detail_form_value_used"
+                            class="mb-1 w-full text-responsive"
+                            [value]="rowData.usedValue"
+                            [ariaLabel]="'PARAMETER.VALUE' | translate"
+                            [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
+                            tooltipPosition="top"
+                            tooltipEvent="hover"
+                            escape="false"
+                          />
                         }
-                        @if (rowData.valueType !== 'BOOLEAN') {
-                          <label for="pam_usage_detail_form_value_used">
-                            {{ 'PARAMETER.VALUE' | translate }}
-                          </label>
-                        }
+                        <label for="pam_usage_detail_form_value_used" class="px-1">
+                          {{ 'VALUE_TYPE.' + rowData.valueType | translate }}
+                        </label>
                       </p-floatlabel>
                     }
                   </div>
                 }
               </div>
-            </p-fieldset>
-            <p-fieldset
-              [toggleable]="false"
-              [collapsed]="false"
-              [styleClass]="'px-2 w-full' + (index % 2 === 0 ? ' surface-100' : '')"
-              [style]="{ 'margin-top': '-0.5rem' }"
-            >
-              <ng-template pTemplate="header">{{ 'USAGE.DEFAULT_VALUE' | translate }} </ng-template>
-              <div class="mt-1 flex flex-row flex-wrap gap-3">
+            </div>
+            <p-divider layout="vertical" class="align-self-stretch"></p-divider>
+            <!-- STANDARD -->
+            <div class="flex flex-column row-gap-2">
+              <div class="font-bold">{{ 'USAGE.DEFAULT_VALUE' | translate }}</div>
+              <div class="mt-3 flex flex-row flex-wrap gap-3">
                 @if (rowData.defaultValueType === 'UNKNOWN') {
                   {{ 'PARAMETER.VALUE.EMPTY' | translate }}
-                }
-                @if (rowData.defaultValueType !== 'UNKNOWN') {
-                  <div
-                    [pTooltip]="'PARAMETER.TOOLTIPS.VALUE.TYPE.DETAIL' | translate"
-                    tooltipPosition="top"
-                    tooltipEvent="hover"
-                  >
-                    {{ 'VALUE_TYPE.' + rowData.defaultValueType | translate }}
-                  </div>
+                } @else {
                   <div class="flex-grow-1">
                     @if (rowData.defaultValueType === 'BOOLEAN') {
                       <p-checkbox
@@ -230,22 +202,8 @@
                         tooltipEvent="hover"
                         >{{ 'PARAMETER.VALUE' | translate }}</p-checkbox
                       >
-                    }
-                    @if (rowData.defaultValueType !== 'BOOLEAN') {
+                    } @else {
                       <p-floatlabel variant="on">
-                        @if (rowData.defaultValueType !== 'OBJECT') {
-                          <input
-                            pInputText
-                            type="text"
-                            id="pam_usage_detail_form_value_default"
-                            class="mb-1 w-full text-responsive"
-                            [value]="rowData.defaultValue"
-                            [ariaLabel]="'PARAMETER.VALUE' | translate"
-                            [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
-                            tooltipPosition="top"
-                            tooltipEvent="hover"
-                          />
-                        }
                         @if (rowData.defaultValueType === 'OBJECT') {
                           <textarea
                             pTextarea
@@ -257,20 +215,32 @@
                             [pTooltip]="'USAGE.TOOLTIPS.DEFAULT_VALUE' | translate"
                             tooltipPosition="top"
                             tooltipEvent="hover"
+                            escape="false"
                           >
                           </textarea>
+                        } @else {
+                          <input
+                            pInputText
+                            type="text"
+                            id="pam_usage_detail_form_value_default"
+                            class="mb-1 w-full text-responsive"
+                            [value]="rowData.defaultValue"
+                            [ariaLabel]="'PARAMETER.VALUE' | translate"
+                            [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
+                            tooltipPosition="top"
+                            tooltipEvent="hover"
+                            escape="false"
+                          />
                         }
-                        @if (rowData.defaultValueType !== 'BOOLEAN') {
-                          <label for="pam_usage_detail_form_value_default">
-                            {{ 'PARAMETER.VALUE' | translate }}
-                          </label>
-                        }
+                        <label for="pam_usage_detail_form_value_default" class="px-1">
+                          {{ 'VALUE_TYPE.' + rowData.defaultValueType | translate }}
+                        </label>
                       </p-floatlabel>
                     }
                   </div>
                 }
               </div>
-            </p-fieldset>
+            </div>
           </div>
         </td>
       </tr>
