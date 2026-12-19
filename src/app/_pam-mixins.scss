@@ -112,9 +112,9 @@
 @mixin text-badges {
   :host ::ng-deep {
     .text-badge-right {
-      display: inline-block;
+      display: flex;
       position: absolute;
-      right: 40px;
+      right: 20px;
       top: -10px;
     }
   }
