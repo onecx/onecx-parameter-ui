@@ -2,7 +2,6 @@ import { AsyncPipe, DatePipe } from '@angular/common'
 import { ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core'
 import {
   AbstractControl,
-  DefaultValueAccessor,
   FormControl,
   FormGroup,
   FormControlStatus,
@@ -32,17 +31,9 @@ import { PortalMessageService } from '@onecx/angular-integration-interface'
 import { Parameter, ParametersAPIService, ParameterCreate, ParameterUpdate } from 'src/app/shared/generated'
 import { Utils } from 'src/app/shared/utils'
 import { ChangeMode, ExtendedProduct } from '../parameter-search/parameter-search.component'
+import { TrimWhitespaceDirective } from 'src/app/shared/trim-whitespace.directive'
 
 type ErrorMessageType = { summaryKey: string; detailKey?: string }
-
-// trim the value (string!) of a form control before passes to the control
-const original = DefaultValueAccessor.prototype.registerOnChange
-DefaultValueAccessor.prototype.registerOnChange = function (fn) {
-  return original.call(this, (value) => {
-    const trimmed = value.trim()
-    return fn(trimmed)
-  })
-}
 
 // used only to kick the value field validation
 export function TypeValidator(): ValidatorFn {
@@ -134,7 +125,9 @@ export function JsonValidator(): ValidatorFn {
     TabsModule,
     TextareaModule,
     TooltipModule,
-    TranslateModule
+    TranslateModule,
+    // components
+    TrimWhitespaceDirective
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './parameter-detail.component.html',

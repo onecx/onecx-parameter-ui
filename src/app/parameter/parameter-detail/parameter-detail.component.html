@@ -162,6 +162,7 @@
                     id="pam_detail_form_description"
                     class="w-full"
                     formControlName="description"
+                    appTrimWhitespace
                     rows="2"
                     autoResize="false"
                     [ariaLabel]="'PARAMETER.DESCRIPTION' | translate"
@@ -257,6 +258,7 @@
                             id="pam_detail_form_value"
                             class="w-full"
                             formControlName="value"
+                            appTrimWhitespace
                             [rows]="5"
                             [ariaLabel]="'PARAMETER.VALUE' | translate"
                             [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"

@@ -1,6 +1,7 @@
 import { Component } from '@angular/core'
-import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing'
+import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { provideHttpClient } from '@angular/common/http'
+import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { FormControlStatus, FormGroup, FormsModule } from '@angular/forms'
 import { By } from '@angular/platform-browser'
@@ -62,6 +63,7 @@ describe('ParameterDetailComponent', () => {
       declarations: [],
       imports: [ParameterDetailComponent],
       providers: [
+        provideNoopAnimations(), // render p-dialog content synchronously without animation waits
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTranslateTestingService({
@@ -624,32 +626,72 @@ describe('ParameterDetailComponent', () => {
     })
   })
 
-  // Reason: This waits for a solution
-  xdescribe('Value trimming', () => {
+  describe('Value trimming', () => {
+    // NOTE: this block uses its OWN fixture (not the shared one) because the shared
+    // fixture renders the component once with visible=false; the @if(visible && parameter)
+    // block then never re-renders when the inputs are set later. Inputs must be set
+    // BEFORE the first detectChanges() for the dialog content to render.
+    let trimFixture: ComponentFixture<ParameterDetailComponent>
+    let trimComponent: ParameterDetailComponent
+
     beforeEach(() => {
-      const p: Parameter = { ...parameterBase, value: 'text' }
-      apiServiceSpy.getParameterById.and.returnValue(of(p))
-      component.changeMode = 'EDIT'
-      component.parameter = p
-
-      component.ngOnChanges()
-
-      expect(component.formGroup.valid).toBeTrue()
+      trimFixture = TestBed.createComponent(ParameterDetailComponent)
+      trimComponent = trimFixture.componentInstance
+      trimComponent.visible = true
+      trimComponent.allProducts = allProducts
+      trimComponent.changeMode = 'CREATE' // keeps all inputs enabled
+      trimComponent.parameter = { ...parameterBase }
+      trimComponent.ngOnChanges()
+      trimComponent.activeTab = '1' // VALUE tab renders the value textarea
+      trimFixture.detectChanges()
     })
 
-    it('should trim the value on model change: value is of type string', fakeAsync(() => {
-      const inputElement = fixture.debugElement.query(By.css('input#pam_detail_form_value'))
-      inputElement.nativeElement.dispatchEvent(new Event('input'))
-      inputElement.nativeElement.value = '  test  '
-      fixture.detectChanges()
-      tick(300)
+    it('should NOT trim while typing - internal whitespaces are kept', () => {
+      const textareaElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_value'))
+      textareaElement.nativeElement.value = '  a sentence with whitespaces  '
+      textareaElement.nativeElement.dispatchEvent(new Event('input'))
+      trimFixture.detectChanges()
 
-      expect(component.formGroup?.get('value')?.value).toBe('test')
-    }))
+      expect(trimComponent.formGroup?.get('value')?.value).toBe('  a sentence with whitespaces  ')
+      expect(textareaElement.nativeElement.value).toBe('  a sentence with whitespaces  ')
+    })
+
+    it('should trim leading/trailing whitespace on blur only', () => {
+      const textareaElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_value'))
+      textareaElement.nativeElement.value = '  trimmed text  '
+      textareaElement.nativeElement.dispatchEvent(new Event('input'))
+      textareaElement.nativeElement.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+      trimFixture.detectChanges()
+      expect(trimComponent.formGroup?.get('value')?.value).toBe('trimmed text')
+      expect(textareaElement.nativeElement.value).toBe('trimmed text')
+    })
+
+    it('should leave already trimmed input untouched on blur', () => {
+      const textareaElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_value'))
+      textareaElement.nativeElement.value = 'test'
+      textareaElement.nativeElement.dispatchEvent(new Event('input'))
+      textareaElement.nativeElement.dispatchEvent(new FocusEvent('blur'))
+      trimFixture.detectChanges()
+
+      expect(trimComponent.formGroup?.get('value')?.value).toBe('test')
+    })
+
+    it('should trim the description input on blur', () => {
+      trimComponent.activeTab = '0' // PROPS tab renders the description textarea
+      trimFixture.detectChanges()
+      const descriptionElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_description'))
+      descriptionElement.nativeElement.value = '  a description  '
+      descriptionElement.nativeElement.dispatchEvent(new Event('input'))
+      descriptionElement.nativeElement.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+      trimFixture.detectChanges()
+
+      expect(trimComponent.formGroup?.get('description')?.value).toBe('a description')
+      expect(descriptionElement.nativeElement.value).toBe('a description')
+    })
   })
 })
 
-/* Test modification of built-in Angular class registerOnChange at top of the file  */
+/* The trim behavior is scoped to a directive; verify it does NOT patch global prototypes */
 @Component({
   template: `<input type="text" [(ngModel)]="value" />`,
   imports: [FormsModule]
@@ -657,7 +699,7 @@ describe('ParameterDetailComponent', () => {
 class TestComponent {
   value: any = ''
 }
-describe('DefaultValueAccessor prototype modification', () => {
+describe('Global DefaultValueAccessor is NOT modified', () => {
   let component: TestComponent
   let fixture: ComponentFixture<TestComponent>
   let inputElement: HTMLInputElement
@@ -675,11 +717,11 @@ describe('DefaultValueAccessor prototype modification', () => {
     inputElement = fixture.nativeElement.querySelector('input')
   })
 
-  it('should trim the value on model change: value is of type string', () => {
+  it('should keep whitespace for inputs outside of the trim directive', () => {
     inputElement.value = '  test  '
     inputElement.dispatchEvent(new Event('input'))
     fixture.detectChanges()
 
-    expect(component.value).toBe('test')
+    expect(component.value).toBe('  test  ')
   })
 })
