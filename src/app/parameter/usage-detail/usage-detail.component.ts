@@ -1,5 +1,6 @@
 import { AsyncPipe } from '@angular/common'
-import { ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, inject, Input, Output } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { catchError, finalize, map, Observable, of } from 'rxjs'
 import { TooltipModule } from 'primeng/tooltip'
@@ -38,6 +39,7 @@ export class UsageDetailComponent {
 
   private readonly translate = inject(TranslateService)
   private readonly historyApiService = inject(HistoriesAPIService)
+  private readonly destroyRef = inject(DestroyRef)
 
   // dialog
   public loading = false
@@ -68,11 +70,12 @@ export class UsageDetailComponent {
             }) as ExtendedHistory
         )
       }),
-      catchError((err) => {
+      catchError((err): Observable<ExtendedHistory[]> => {
         this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status) + '.USAGE'
         console.error('getAllHistory', err)
         return of([])
       }),
+      takeUntilDestroyed(this.destroyRef),
       finalize(() => (this.loading = false))
     )
   }

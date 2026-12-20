@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, OnInit } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  OnInit
+} from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { AsyncPipe, DatePipe } from '@angular/common'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
@@ -117,6 +126,7 @@ export class ParameterSearchComponent implements OnInit {
   private readonly msgService = inject(PortalMessageService)
   private readonly parameterApi = inject(ParametersAPIService)
   private readonly cdr = inject(ChangeDetectorRef)
+  private readonly destroyRef = inject(DestroyRef)
 
   public loading = false
   public exceptionKey: string | undefined = undefined
@@ -225,11 +235,12 @@ export class ParameterSearchComponent implements OnInit {
     this.parameterApi
       .getAllProducts()
       .pipe(
-        catchError((err) => {
+        catchError((err): Observable<Product[]> => {
           this.exceptionKeyMeta = 'EXCEPTIONS.HTTP_STATUS_' + err.status + '.PRODUCTS'
           console.error('getAllProducts', err)
           return of([])
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((v) => this.usedProducts$.next(v))
   }
@@ -319,7 +330,6 @@ export class ParameterSearchComponent implements OnInit {
         tap((data: any) => {
           if (data.totalElements === 0) {
             this.msgService.info({ summaryKey: 'ACTIONS.SEARCH.MESSAGE.NO_RESULTS' })
-            return data.size
           }
         }),
         map((data: ParameterPageResult) => {
@@ -338,11 +348,12 @@ export class ParameterSearchComponent implements OnInit {
               }) as ParameterTableRow
           )
         }),
-        catchError((err) => {
+        catchError((err): Observable<ParameterTableRow[]> => {
           this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status) + '.PARAMETERS'
           console.error('searchParametersByCriteria', err)
-          return of([] as ParameterTableRow[])
+          return of([])
         }),
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
           this.loading = false
           this.cdr.markForCheck()

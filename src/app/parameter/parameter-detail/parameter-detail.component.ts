@@ -1,5 +1,15 @@
 import { AsyncPipe, DatePipe } from '@angular/common'
-import { ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  Output
+} from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import {
   AbstractControl,
   FormControl,
@@ -122,6 +132,7 @@ export class ParameterDetailComponent implements OnChanges {
   private readonly parameterApi = inject(ParametersAPIService)
   private readonly translate = inject(TranslateService)
   private readonly msgService = inject(PortalMessageService)
+  private readonly destroyRef = inject(DestroyRef)
 
   public loading = false
   public exceptionKey: string | undefined = undefined
@@ -226,6 +237,7 @@ export class ParameterDetailComponent implements OnChanges {
     const valueObjectControl = this.formGroup.controls['valueObject']
     switch (type) {
       case 'BOOLEAN':
+      default:
         valueObjectControl.disable()
         valueControl.disable()
         break
@@ -238,11 +250,6 @@ export class ParameterDetailComponent implements OnChanges {
       case 'OBJECT':
         valueObjectControl.enable()
         valueObjectControl.updateValueAndValidity() // force value & form validation
-        valueControl.disable()
-        break
-      default:
-        // UNKNOWN: keep both fields disabled
-        valueObjectControl.disable()
         valueControl.disable()
         break
     }
@@ -266,7 +273,10 @@ export class ParameterDetailComponent implements OnChanges {
     this.exceptionKey = undefined
     this.parameterApi
       .getParameterById({ id: id })
-      .pipe(finalize(() => (this.loading = false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => (this.loading = false))
+      )
       .subscribe({
         next: (data) => {
           this.parameter = data
@@ -318,16 +328,19 @@ export class ParameterDetailComponent implements OnChanges {
           description: this.formGroup.controls['description'].value,
           value: this.getValue(['valueType', 'value', 'valueBoolean', 'valueObject'])
         }
-        this.parameterApi.updateParameter({ id: this.parameter?.id, parameterUpdate: param }).subscribe({
-          next: () => {
-            this.msgService.success({ summaryKey: 'ACTIONS.EDIT.MESSAGE.OK' })
-            this.onDialogHide(true)
-          },
-          error: (err) => {
-            this.createErrorMessage(err)
-            console.error('updateParameter', err)
-          }
-        })
+        this.parameterApi
+          .updateParameter({ id: this.parameter?.id, parameterUpdate: param })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.msgService.success({ summaryKey: 'ACTIONS.EDIT.MESSAGE.OK' })
+              this.onDialogHide(true)
+            },
+            error: (err) => {
+              this.createErrorMessage(err)
+              console.error('updateParameter', err)
+            }
+          })
       }
       if (['COPY', 'CREATE'].includes(this.changeMode)) {
         const param: ParameterCreate = {
@@ -338,16 +351,19 @@ export class ParameterDetailComponent implements OnChanges {
           applicationId: this.formGroup.controls['applicationId'].value,
           value: this.getValue(['valueType', 'value', 'valueBoolean', 'valueObject'])
         }
-        this.parameterApi.createParameter({ parameterCreate: param }).subscribe({
-          next: () => {
-            this.msgService.success({ summaryKey: 'ACTIONS.CREATE.MESSAGE.OK' })
-            this.onDialogHide(true)
-          },
-          error: (err) => {
-            this.createErrorMessage(err)
-            console.error('createParameter', err)
-          }
-        })
+        this.parameterApi
+          .createParameter({ parameterCreate: param })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.msgService.success({ summaryKey: 'ACTIONS.CREATE.MESSAGE.OK' })
+              this.onDialogHide(true)
+            },
+            error: (err) => {
+              this.createErrorMessage(err)
+              console.error('createParameter', err)
+            }
+          })
       }
     } else this.logFormErrors()
   }

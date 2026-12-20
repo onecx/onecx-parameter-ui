@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, OnInit } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  OnInit
+} from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { AsyncPipe, DatePipe } from '@angular/common'
 import { Router, ActivatedRoute } from '@angular/router'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
@@ -116,6 +125,7 @@ export class UsageSearchComponent implements OnInit {
   private readonly msgService = inject(PortalMessageService)
   private readonly historyApi = inject(HistoriesAPIService)
   private readonly cdr = inject(ChangeDetectorRef)
+  private readonly destroyRef = inject(DestroyRef)
 
   // dialog
   public loading = false
@@ -241,11 +251,12 @@ export class UsageSearchComponent implements OnInit {
     this.historyApi
       .getAllHistoryProducts()
       .pipe(
-        catchError((err) => {
+        catchError((err): Observable<Product[]> => {
           this.exceptionKeyMeta = 'EXCEPTIONS.HTTP_STATUS_' + err.status + '.PRODUCTS'
           console.error('getAllHistoryProducts', err)
           return of([])
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((v) => this.usedProducts$.next(v))
   }
@@ -353,11 +364,12 @@ export class UsageSearchComponent implements OnInit {
               }) as UsageTableRow
           )
         }),
-        catchError((err) => {
+        catchError((err): Observable<UsageTableRow[]> => {
           this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status) + '.PARAMETER'
           console.error('getAllHistoryLatest', err)
-          return of([] as UsageTableRow[])
+          return of([])
         }),
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
           this.loading = false
           this.cdr.markForCheck()

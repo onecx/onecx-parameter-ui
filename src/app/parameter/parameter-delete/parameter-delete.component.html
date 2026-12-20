@@ -6,9 +6,9 @@
     [modal]="true"
     [closable]="true"
     [draggable]="true"
-    [resizable]="false"
+    [resizable]="true"
     [dismissableMask]="true"
-    [style]="{ 'max-width': '700px' }"
+    [style]="{ 'max-width': '1000px' }"
   >
     @if (parameter) {
       <div class="flex flex-row column-gap-0 justify-content-start align-items-center">
@@ -16,7 +16,7 @@
         <section class="w-11 pl-4 flex flex-column row-gap-3">
           <div
             id="pam_delete_message_text"
-            class="mr-3 font-bold"
+            class="mr-3 font-bold white-space-nowrap"
             [attr.aria-label]="'ACTIONS.CONFIRMATION.QUESTION' | translate"
             role="note"
           >

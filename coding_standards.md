@@ -135,10 +135,10 @@ Use a single `exceptionKey` property for user-visible HTTP errors and map status
 ```typescript
 public exceptionKey: string | undefined = undefined
 
-catchError((err) => {
+catchError((err): Observable<return-type> => {
   this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status) + '.PARAMETER'
   console.error('calledMethodName', err)
-  return of(undefined)
+  return of(return-type)
 })
 ```
 
@@ -158,7 +158,7 @@ constructor() {
     .pipe(
       switchMap(() => this.api.search({}).pipe(
         map((data) => data.stream ?? []),
-        catchError((err) => {
+        catchError((err): Observable<array-type[]> => {
           this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status)
           console.error('loadParameters', err)
           return of([])
