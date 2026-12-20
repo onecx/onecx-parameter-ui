@@ -195,6 +195,7 @@
                     inputid="pam_detail_form_value_type_switch"
                     [options]="valueTypeOptions"
                     formControlName="valueType"
+                    (onChange)="onValueTypeChange($event.value)"
                     [ariaLabel]="'PARAMETER.TOOLTIPS.VALUE.TYPE.DETAIL' | translate"
                     [pTooltip]="'PARAMETER.TOOLTIPS.VALUE.TYPE.DETAIL' | translate"
                     tooltipPosition="top"
@@ -210,7 +211,7 @@
               } @else {
                 <div class="relative p-fluid">
                   @if (ValueType.value === 'BOOLEAN') {
-                    <div class="mt-3 mb-4 flex flex-row gap-3">
+                    <div class="mt-3 mb-4 flex flex-row align-items-center gap-2">
                       <p-checkbox
                         #booleanValue
                         type="text"

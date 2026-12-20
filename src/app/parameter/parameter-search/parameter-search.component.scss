@@ -27,7 +27,16 @@
     }
     thead th {
       white-space: nowrap;
-      &:first-child {
+      &:first-child,
+      &:nth-child(5),
+      &:nth-child(7) {
+        text-align: center;
+      }
+    }
+    tbody td {
+      &:first-child,
+      &:nth-child(5),
+      &:nth-child(7) {
         text-align: center;
       }
     }

@@ -1,11 +1,12 @@
 import { Component } from '@angular/core'
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { provideHttpClient } from '@angular/common/http'
-import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { FormControlStatus, FormGroup, FormsModule } from '@angular/forms'
 import { By } from '@angular/platform-browser'
+import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { of, throwError } from 'rxjs'
+
 import { SelectItem } from 'primeng/api'
 
 import { PortalMessageService, UserService } from '@onecx/angular-integration-interface'
@@ -63,9 +64,9 @@ describe('ParameterDetailComponent', () => {
       declarations: [],
       imports: [ParameterDetailComponent],
       providers: [
-        provideNoopAnimations(), // render p-dialog content synchronously without animation waits
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideNoopAnimations(), // render p-dialog content synchronously without animation waits
         provideTranslateTestingService({
           de: require('/src/assets/i18n/de.json'),
           en: require('/src/assets/i18n/en.json')
@@ -585,6 +586,105 @@ describe('ParameterDetailComponent', () => {
       component['getStatusObservable']('value').subscribe((s) => (status = s))
 
       expect(status).toBe('VALID')
+    })
+  })
+
+  describe('value type handling (pure validator + explicit enable/disable)', () => {
+    it('TypeValidator should return null for a set value and an error object otherwise', () => {
+      component.formGroup.controls['valueType'].setValue('STRING')
+      expect(component.formGroup.controls['valueType'].errors).toBeNull()
+
+      component.formGroup.controls['valueType'].setValue(null)
+      expect(component.formGroup.controls['valueType'].errors).toEqual({ required: true })
+    })
+
+    it('TypeValidator should not mutate sibling controls', () => {
+      // freshly constructed form: both value fields are enabled by default
+      expect(component.formGroup.controls['value'].enabled).toBeTrue()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+
+      // running the validator must not disable/enable anything by itself
+      component.formGroup.controls['valueType'].setValue('STRING')
+      component.formGroup.controls['valueType'].updateValueAndValidity()
+      expect(component.formGroup.controls['value'].enabled).toBeTrue()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+    })
+
+    it('onValueTypeChange should enable/disable the value fields', () => {
+      component.onValueTypeChange('STRING')
+      expect(component.formGroup.controls['value'].enabled).toBeTrue()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeFalse()
+
+      component.onValueTypeChange('OBJECT')
+      expect(component.formGroup.controls['value'].enabled).toBeFalse()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+
+      component.onValueTypeChange('BOOLEAN')
+      expect(component.formGroup.controls['value'].enabled).toBeFalse()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeFalse()
+
+      component.onValueTypeChange('UNKNOWN')
+      expect(component.formGroup.controls['value'].enabled).toBeFalse()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeFalse()
+    })
+
+    it('prepareForm should apply value type field states for loaded data', () => {
+      const p: Parameter = { ...parameterBase, value: { a: '1' } }
+      apiServiceSpy.getParameterById.and.returnValue(of(p))
+      component.changeMode = 'EDIT'
+      component.parameter = p
+
+      component.ngOnChanges()
+
+      expect(component.formGroup.controls['valueType'].value).toBe('OBJECT')
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+    })
+  })
+
+  describe('getValue safety (no uncaught exceptions, no "null" strings)', () => {
+    beforeEach(() => {
+      component.visible = true
+      component.changeMode = 'CREATE'
+      component.parameter = undefined
+      component.ngOnChanges()
+      component.formGroup.controls['productName'].setValue('product')
+      component.formGroup.controls['applicationId'].setValue('app')
+      component.formGroup.controls['name'].setValue('parameterName')
+    })
+
+    it('should send null instead of the string "null" for an empty STRING value', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('STRING')
+      component.formGroup.controls['value'].setValue(null)
+      component.onSave()
+
+      expect(apiServiceSpy.createParameter).toHaveBeenCalledOnceWith({
+        parameterCreate: jasmine.objectContaining({ value: null })
+      })
+    })
+
+    it('should not throw and send null for an unparseable OBJECT value', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('OBJECT')
+      // bypass the JsonValidator to simulate a value that slipped through
+      component.formGroup.controls['valueObject'].setValue('{invalid json')
+      component.formGroup.controls['valueObject'].setErrors(null)
+
+      expect(() => component.onSave()).not.toThrow()
+      expect(apiServiceSpy.createParameter).toHaveBeenCalledOnceWith({
+        parameterCreate: jasmine.objectContaining({ value: null })
+      })
+    })
+
+    it('should send null for an empty OBJECT value', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('OBJECT')
+      component.formGroup.controls['valueObject'].setValue(null)
+      component.onSave()
+
+      expect(apiServiceSpy.createParameter).toHaveBeenCalledOnceWith({
+        parameterCreate: jasmine.objectContaining({ value: null })
+      })
     })
   })
 

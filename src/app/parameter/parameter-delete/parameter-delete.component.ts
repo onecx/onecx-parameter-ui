@@ -9,6 +9,7 @@ import { TooltipModule } from 'primeng/tooltip'
 import { PortalMessageService } from '@onecx/angular-integration-interface'
 
 import { Parameter, ParametersAPIService } from 'src/app/shared/generated'
+import { Utils } from 'src/app/shared/utils'
 
 @Component({
   selector: 'app-parameter-delete',
@@ -39,7 +40,12 @@ export class ParameterDeleteComponent {
         },
         error: (err) => {
           console.error('deleteParameter', err)
-          this.msgService.error({ summaryKey: 'ACTIONS.DELETE.MESSAGE.NOK', detailKey: err.error.message })
+          // err.error may be null/undefined (proxy errors, network errors) - never access it unguarded
+          const detailKey =
+            typeof err?.error?.message === 'string' && err.error.message
+              ? err.error.message
+              : 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err?.status) + '.PARAMETER'
+          this.msgService.error({ summaryKey: 'ACTIONS.DELETE.MESSAGE.NOK', detailKey })
         }
       })
   }
