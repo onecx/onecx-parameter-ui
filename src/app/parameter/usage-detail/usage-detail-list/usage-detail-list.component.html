@@ -47,13 +47,15 @@
             tooltipPosition="top"
             tooltipEvent="hover"
           >
-            <span>{{ col.translationPrefix + '.' + col.header | translate }}</span>
-            @if (col.sort) {
-              <p-sortIcon [field]="col.field"></p-sortIcon>
-            }
-            @if (col.hasFilter) {
-              <p-columnFilter type="text" [field]="col.field" display="menu"></p-columnFilter>
-            }
+            <div class="flex flex-row column-gap-2 justify-content-center">
+              <span>{{ col.translationPrefix + '.' + col.header | translate }}</span>
+              @if (col.sort) {
+                <p-sortIcon [field]="col.field"></p-sortIcon>
+              }
+              @if (col.hasFilter) {
+                <p-columnFilter type="text" [field]="col.field" display="menu"></p-columnFilter>
+              }
+            </div>
           </th>
         }
       </tr>
@@ -124,8 +126,8 @@
           <div class="flex flex-row flex-wrap row-gap-3 justify-content-evenly">
             <!-- USED VALUE -->
             <div class="flex flex-column row-gap-2 w-23rem">
-              <div class="font-bold">{{ 'USAGE.USED_VALUE' | translate }}</div>
-              <div class="mt-3 flex flex-row flex-wrap gap-3">
+              <div class="font-bold text-center">{{ 'USAGE.USED_VALUE' | translate }}</div>
+              <div class="mt-3 text-center flex flex-row flex-wrap gap-3">
                 @if (rowData.valueType === 'UNKNOWN') {
                   {{ 'PARAMETER.VALUE.EMPTY' | translate }}
                 } @else {
@@ -176,8 +178,8 @@
 
             <!-- STANDARD / DEFAULT VALUE-->
             <div class="flex flex-column row-gap-2 w-23rem">
-              <div class="font-bold">{{ 'USAGE.DEFAULT_VALUE' | translate }}</div>
-              <div class="mt-3 flex flex-row flex-wrap gap-3">
+              <div class="font-bold text-center">{{ 'USAGE.DEFAULT_VALUE' | translate }}</div>
+              <div class="mt-3 text-center flex flex-row flex-wrap gap-3">
                 @if (rowData.defaultValueType === 'UNKNOWN') {
                   {{ 'PARAMETER.VALUE.EMPTY' | translate }}
                 } @else {
