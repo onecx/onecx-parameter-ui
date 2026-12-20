@@ -211,7 +211,12 @@
               } @else {
                 <div class="relative p-fluid">
                   @if (ValueType.value === 'BOOLEAN') {
-                    <div class="mt-3 mb-4 flex flex-row align-items-center gap-2">
+                    <div
+                      class="w-fit mt-3 mb-4 flex flex-row align-items-center gap-2"
+                      [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
+                      tooltipPosition="top"
+                      tooltipEvent="hover"
+                    >
                       <p-checkbox
                         #booleanValue
                         type="text"
@@ -219,9 +224,6 @@
                         id="pam_detail_form_value"
                         class="ml-3 cursor-auto shadow-none"
                         formControlName="valueBoolean"
-                        [pTooltip]="'PARAMETER.TOOLTIPS.VALUE' | translate"
-                        tooltipPosition="top"
-                        tooltipEvent="hover"
                       />
                       <label for="pam_detail_form_import_value">
                         {{ formGroup.controls['valueBoolean'].value ?? false }}
@@ -335,23 +337,25 @@
 
             @if (ImportValueType.value !== 'UNKNOWN') {
               <div class="relative p-fluid">
-                <div class="mt-3 mb-4">
-                  @if (ImportValueType.value === 'BOOLEAN') {
+                @if (ImportValueType.value === 'BOOLEAN') {
+                  <div
+                    class="w-fit mt-3 mb-4 flex flex-row align-items-center gap-2"
+                    [pTooltip]="'PARAMETER.TOOLTIPS.IMPORT_VALUE' | translate"
+                    tooltipPosition="top"
+                    tooltipEvent="hover"
+                  >
                     <p-checkbox
                       type="text"
                       [binary]="true"
                       id="pam_detail_form_import_value"
                       class="ml-3 cursor-auto shadow-none"
                       formControlName="importValueBoolean"
-                      [pTooltip]="'PARAMETER.TOOLTIPS.IMPORT_VALUE' | translate"
-                      tooltipPosition="top"
-                      tooltipEvent="hover"
                     />
-                    <label for="pam_detail_form_import_value" class="ml-2">
-                      {{ 'PARAMETER.TOOLTIPS.IMPORT_VALUE' | translate }}
+                    <label for="pam_detail_form_import_value">
+                      {{ formGroup.controls['importValueBoolean'].value ?? false }}
                     </label>
-                  }
-                </div>
+                  </div>
+                }
 
                 @if (ImportValueType.value !== 'BOOLEAN') {
                   <p-floatlabel variant="on">
@@ -402,17 +406,19 @@
             @if (parameter) {
               <div class="mt-1 flex flex-column row-gap-4">
                 <!-- row 1 -->
-                <div class="ml-2 sm:ml-3 mb-1">
+                <div
+                  class="ml-2 sm:ml-3 mb-1 w-fit"
+                  [attr.aria-label]="'INTERNAL.OPERATOR' | translate"
+                  [pTooltip]="'INTERNAL.TOOLTIPS.OPERATOR' | translate"
+                  tooltipPosition="top"
+                  tooltipEvent="hover"
+                >
                   <p-checkbox
                     inputId="pam_detail_field_operator"
                     class="cursor-auto shadow-none"
                     [disabled]="true"
                     [value]="parameter.operator"
                     [binary]="true"
-                    [ariaLabel]="'INTERNAL.OPERATOR' | translate"
-                    [pTooltip]="'INTERNAL.TOOLTIPS.OPERATOR' | translate"
-                    tooltipPosition="top"
-                    tooltipEvent="hover"
                   />
                   <label for="pam_detail_field_operator" class="ml-2">{{ 'INTERNAL.OPERATOR' | translate }}</label>
                 </div>

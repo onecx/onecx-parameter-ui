@@ -123,7 +123,7 @@
         <td [attr.colspan]="columns.length + 1">
           <div class="flex flex-row flex-wrap row-gap-3 justify-content-evenly">
             <!-- USED VALUE -->
-            <div class="flex flex-column row-gap-2">
+            <div class="flex flex-column row-gap-2 w-23rem">
               <div class="font-bold">{{ 'USAGE.USED_VALUE' | translate }}</div>
               <div class="mt-3 flex flex-row flex-wrap gap-3">
                 @if (rowData.valueType === 'UNKNOWN') {
@@ -163,7 +163,7 @@
                           />
                         }
                         <label for="pam_usage_detail_form_value_used" class="px-1">
-                          {{ 'VALUE_TYPE.' + rowData.valueType | translate }}
+                          {{ 'VALUE_TYPE.' + rowData.valueType | translate }} ({{ rowData.usedValue.length }})
                         </label>
                       </p-floatlabel>
                     }
@@ -175,7 +175,7 @@
             <p-divider layout="vertical" class="align-self-stretch"></p-divider>
 
             <!-- STANDARD / DEFAULT VALUE-->
-            <div class="flex flex-column row-gap-2">
+            <div class="flex flex-column row-gap-2 w-23rem">
               <div class="font-bold">{{ 'USAGE.DEFAULT_VALUE' | translate }}</div>
               <div class="mt-3 flex flex-row flex-wrap gap-3">
                 @if (rowData.defaultValueType === 'UNKNOWN') {
@@ -215,7 +215,7 @@
                           />
                         }
                         <label for="pam_usage_detail_form_value_default" class="px-1">
-                          {{ 'VALUE_TYPE.' + rowData.defaultValueType | translate }}
+                          {{ 'VALUE_TYPE.' + rowData.defaultValueType | translate }} ({{ rowData.defaultValue.length }})
                         </label>
                       </p-floatlabel>
                     }
