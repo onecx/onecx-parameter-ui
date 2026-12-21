@@ -57,22 +57,15 @@ export function TypeValidator(): ValidatorFn {
 
 // used to validate the value against type NUMBER
 export function ValueValidator(): ValidatorFn {
-  return (control: AbstractControl): any => {
-    if (!control.parent || !control.value) return null
+  return (control: AbstractControl): { [key: string]: any } | null => {
+    if (!control.parent || control.value === null || control.value === undefined) return null
 
     // get the selected parameter type from form
     const typeControl = control.parent.get('valueType')
-    if (!typeControl?.value) return null
+    if (!typeControl?.value || typeControl.value !== 'NUMBER') return null
 
-    let isValid = true
-    if (['NUMBER', 'STRING'].includes(typeControl.value)) {
-      const val = control.value
-      if (val !== undefined && val !== null && ['NUMBER'].includes(typeControl.value)) {
-        const flo: any = val * Math.PI // calculate a float number
-        isValid = !Number.isNaN(Number.parseFloat(flo))
-      }
-    }
-    return isValid ? null : { pattern: true }
+    // only finite numbers are valid: numbers and numeric strings ('123', '1e5', '-4.5')
+    return Utils.isFiniteNumber(control.value) ? null : { pattern: true }
   }
 }
 

@@ -404,6 +404,27 @@ describe('ParameterDetailComponent', () => {
       component.onSave()
     })
 
+    it('should reject non-numeric strings for a NUMBER parameter', () => {
+      component.formGroup.controls['valueType'].setValue('NUMBER')
+      component.formGroup.controls['value'].setValue('abc')
+      expect(component.formGroup.valid).toBeFalse()
+    })
+
+    it('should reject Infinity for a NUMBER parameter', () => {
+      component.formGroup.controls['valueType'].setValue('NUMBER')
+      component.formGroup.controls['value'].setValue(Infinity)
+      expect(component.formGroup.valid).toBeFalse()
+    })
+
+    it('should accept numeric strings and exponents for a NUMBER parameter', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('NUMBER')
+      component.formGroup.controls['value'].setValue('1e5')
+      expect(component.formGroup.valid).toBeTrue()
+      component.onSave()
+      expect(msgServiceSpy.success).toHaveBeenCalledWith({ summaryKey: 'ACTIONS.CREATE.MESSAGE.OK' })
+    })
+
     it('should create a OBJECT parameter - valid object', () => {
       apiServiceSpy.createParameter.and.returnValue(of({}))
 

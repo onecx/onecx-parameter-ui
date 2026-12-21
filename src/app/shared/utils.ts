@@ -48,6 +48,37 @@ export const Utils = {
    *  HELPER to manage fields wit various content type
    *    Important do not calculate such things in HTML!
    */
+  /**
+   * Format the duration between two ISO timestamps as "d day(s) HH:MM:SS".
+   * Returns '' for missing or unparsable values. Days >= 24h are kept as days
+   * (a plain HH:MM:SS clock would silently wrap around).
+   */
+  calcDuration(start: string, end: string): string {
+    if (!start || !end) return ''
+    const startMs = Date.parse(start)
+    const endMs = Date.parse(end)
+    if (Number.isNaN(startMs) || Number.isNaN(endMs)) return ''
+    const diffMs = Math.abs(endMs - startMs)
+    const totalSeconds = Math.floor(diffMs / 1000)
+    const days = Math.floor(totalSeconds / 86400)
+    const hours = Math.floor((totalSeconds % 86400) / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    const pad = (v: number): string => String(v).padStart(2, '0')
+    const clock = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+    return days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} ${clock}` : clock
+  },
+
+  /**
+   * Check whether a value is a finite number - accepts numbers and
+   * numeric strings ('123', '1e5', '-4.5'), rejects everything else
+   * ('abc', '', ' ', {}, Infinity, NaN, null, undefined, boolean).
+   */
+  isFiniteNumber(val: unknown): boolean {
+    if (typeof val === 'number') return Number.isFinite(val)
+    if (typeof val !== 'string' || val.trim() === '') return false
+    return Number.isFinite(Number(val))
+  },
   displayValueType(val: any): string {
     if (val === undefined || val === null) return 'UNKNOWN'
     return (typeof val).toUpperCase()

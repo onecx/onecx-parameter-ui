@@ -16,6 +16,7 @@ import { TooltipModule } from 'primeng/tooltip'
 import { AngularAcceleratorModule } from '@onecx/angular-accelerator'
 
 import { Parameter } from 'src/app/shared/generated'
+import { Utils } from 'src/app/shared/utils'
 import { ExtendedHistory } from '../../usage-search/usage-search.component'
 
 interface Column {
@@ -137,8 +138,7 @@ export class UsageDetailListComponent {
   public filteredColumns: Column[] = this.columns.filter((a) => a['active'] === true)
 
   public onCalcDuration(start: string, end: string): string {
-    if (!start || start === '' || !end || end === '') return ''
-    return new Date(Date.parse(end) - Date.parse(start)).toUTCString().split(' ')[4]
+    return Utils.calcDuration(start, end)
   }
 
   // display pretty JSON

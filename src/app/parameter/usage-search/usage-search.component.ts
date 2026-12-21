@@ -485,8 +485,7 @@ export class UsageSearchComponent implements OnInit {
   }
 
   public onCalcDuration(start: string, end: string): string {
-    if (!start || start === '' || !end || end === '') return ''
-    return new Date(Date.parse(end) - Date.parse(start)).toUTCString().split(' ')[4]
+    return Utils.calcDuration(start, end)
   }
 
   /****************************************************************************
