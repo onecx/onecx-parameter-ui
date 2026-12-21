@@ -20,14 +20,12 @@ src/app/
     usage-detail/                       # Parameter usage details
   shared/
     generated/                          # ⚠️ Auto-generated; do not edit
-    models/                             # Domain model types
     label.resolver.ts                   # Route breadcrumb resolver
-    slot.initializer.ts                 # Initialized SlotService factory
+    trim-whitespace.directive.ts        # Blur-wise input trimming (scoped, no global patches)
     utils.ts                            # Shared utility object
 src/assets/
   api/                                  # OpenAPI specification for apigen
   i18n/                                 # Translation resources
-  images/                               # Optional images
 src/environments/
 ```
 
@@ -61,13 +59,16 @@ Separate sections with one blank line and alphabetically order imports from the 
 
 ## Angular 20 patterns
 
-- Standalone components use `standalone: true`.
+- All components are standalone; in Angular 20 `standalone: true` is the default and is omitted.
 - Use `@if`, `@for` and `@switch`; do not add `*ngIf`, `*ngFor` or `*ngSwitch`.
 - Do not add `NgIf`, `NgForOf`, `NgSwitch`, `CommonModule` or `BrowserModule` when Angular control flow or a specific pipe is sufficient.
+- Use `takeUntilDestroyed(this.destroyRef)` for subscriptions that require cleanup.
+
+Target state for new code (the app currently has no signals yet):
+
 - Writable state uses `signal<T>(initialValue)` and derived state uses `computed(...)`; mark both `readonly`.
 - `computed()` must stay pure: no signal writes, side effects or DOM access.
 - Convert observables to signals with `toSignal()` where template binding is appropriate.
-- Use `takeUntilDestroyed(this.destroyRef)` for subscriptions that require cleanup.
 - Use `Subject` plus `switchMap` for cancellable HTTP calls.
 - `EventEmitter` is reserved for `@Output()` or external OneCX API contracts; use `Subject` for internal events.
 - Do not migrate the app to zoneless change detection.
@@ -135,10 +136,10 @@ Use a single `exceptionKey` property for user-visible HTTP errors and map status
 ```typescript
 public exceptionKey: string | undefined = undefined
 
-catchError((err) => {
+catchError((err): Observable<return-type> => {
   this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status) + '.PARAMETER'
   console.error('calledMethodName', err)
-  return of(undefined)
+  return of(return-type)
 })
 ```
 
@@ -158,7 +159,7 @@ constructor() {
     .pipe(
       switchMap(() => this.api.search({}).pipe(
         map((data) => data.stream ?? []),
-        catchError((err) => {
+        catchError((err): Observable<array-type[]> => {
           this.exceptionKey = 'EXCEPTIONS.HTTP_STATUS_' + Utils.mapping_error_status(err.status)
           console.error('loadParameters', err)
           return of([])
@@ -177,14 +178,12 @@ public loadData(): void {
 
 ## Slot mechanism
 
-Use `injectInitializedSlotService()` for initialized cross-micro-frontend slots:
+Use `inject(SlotService)` for cross-micro-frontend slots (current app pattern):
 
 ```typescript
-private readonly slotService = injectInitializedSlotService()
-public readonly isComponentDefined = toSignal(
-  this.slotService.isSomeComponentDefinedForSlot('slot-name'),
-  { initialValue: false }
-)
+private readonly slotService = inject(SlotService)
+public slotName = 'onecx-product-data'
+public isComponentDefined$: Observable<boolean> = this.slotService.isSomeComponentDefinedForSlot(this.slotName)
 ```
 
 Slot output data is received through `EventEmitter` because `ocx-slot [outputs]` expects emitters:
@@ -203,7 +202,7 @@ ngOnInit(): void {
 
 - Use `PortalMessageService` for user-visible messages.
 - Do not import `ToastModule` or place `<p-toast>` in templates.
-- Use `PortalDialogService` and OneCX dialog interfaces for parameter and usage dialogs.
+- Parameter and usage dialogs are standalone dialog components (`p-dialog`) controlled via `visible` input and `visibleChange` output.
 - Use `providePermissionService()` and `provideTranslateTestingService()` in tests.
 - Apply a supplied remote base URL to generated API configuration.
 
@@ -240,19 +239,15 @@ describe('ParameterSearchComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        ParameterSearchComponent,
-        TranslateTestingModule.withTranslations({
-          de: require('src/assets/i18n/de.json'),
-          en: require('src/assets/i18n/en.json')
-        }).withDefaultLanguage('en')
-      ],
+      imports: [ParameterSearchComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         providePermissionService(),
-        provideNoopAnimations(),
-        provideRouter([{ path: '', component: ParameterSearchComponent }])
+        provideTranslateTestingService({
+          de: require('/src/assets/i18n/de.json'),
+          en: require('/src/assets/i18n/en.json')
+        })
       ]
     })
       .overrideComponent(ParameterSearchComponent, {

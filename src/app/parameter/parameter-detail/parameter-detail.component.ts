@@ -1,8 +1,17 @@
 import { AsyncPipe, DatePipe } from '@angular/common'
-import { ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  Output
+} from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import {
   AbstractControl,
-  DefaultValueAccessor,
   FormControl,
   FormGroup,
   FormControlStatus,
@@ -32,69 +41,31 @@ import { PortalMessageService } from '@onecx/angular-integration-interface'
 import { Parameter, ParametersAPIService, ParameterCreate, ParameterUpdate } from 'src/app/shared/generated'
 import { Utils } from 'src/app/shared/utils'
 import { ChangeMode, ExtendedProduct } from '../parameter-search/parameter-search.component'
+import { TrimWhitespaceDirective } from 'src/app/shared/trim-whitespace.directive'
 
 type ErrorMessageType = { summaryKey: string; detailKey?: string }
 
-// trim the value (string!) of a form control before passes to the control
-const original = DefaultValueAccessor.prototype.registerOnChange
-DefaultValueAccessor.prototype.registerOnChange = function (fn) {
-  return original.call(this, (value) => {
-    const trimmed = value.trim()
-    return fn(trimmed)
-  })
-}
-
-// used only to kick the value field validation
+// validators must be pure and return null (valid) or an error object -
+// the side effect of enabling/disabling the value fields is done in onValueTypeChange()
 export function TypeValidator(): ValidatorFn {
-  return (control: AbstractControl): any => {
-    let isValid = false // sonar hack ;-)
-    let valueControl: AbstractControl | null
-    if (control.parent && control.value) {
-      // disable unused fields to prevent validation
-      if (['BOOLEAN'].includes(control.value)) {
-        valueControl = control.parent.get('valueObject')
-        valueControl?.disable()
-        valueControl = control.parent.get('value')
-        valueControl?.disable()
-      }
-      if (['NUMBER', 'STRING'].includes(control.value)) {
-        valueControl = control.parent.get('valueObject')
-        valueControl?.disable()
-        valueControl = control.parent.get('value')
-        valueControl?.enable()
-        valueControl?.updateValueAndValidity()
-      }
-      if (['OBJECT'].includes(control.value)) {
-        valueControl = control.parent.get('valueObject')
-        valueControl?.enable()
-        valueControl?.updateValueAndValidity() // force value & form validation
-        valueControl = control.parent.get('value')
-        valueControl?.disable()
-      }
-      isValid = true
-    }
-    return isValid
+  return (control: AbstractControl): { [key: string]: any } | null => {
+    if (!control.parent) return { required: true }
+    if (!control.value) return { required: true }
+    return null
   }
 }
 
 // used to validate the value against type NUMBER
 export function ValueValidator(): ValidatorFn {
-  return (control: AbstractControl): any => {
-    if (!control.parent || !control.value) return null
+  return (control: AbstractControl): { [key: string]: any } | null => {
+    if (!control.parent || control.value === null || control.value === undefined) return null
 
     // get the selected parameter type from form
     const typeControl = control.parent.get('valueType')
-    if (!typeControl?.value) return null
+    if (!typeControl?.value || typeControl.value !== 'NUMBER') return null
 
-    let isValid = true
-    if (['NUMBER', 'STRING'].includes(typeControl.value)) {
-      const val = control.value
-      if (val !== undefined && val !== null && ['NUMBER'].includes(typeControl.value)) {
-        const flo: any = val * Math.PI // calculate a float number
-        isValid = !Number.isNaN(Number.parseFloat(flo))
-      }
-    }
-    return isValid ? null : { pattern: true }
+    // only finite numbers are valid: numbers and numeric strings ('123', '1e5', '-4.5')
+    return Utils.isFiniteNumber(control.value) ? null : { pattern: true }
   }
 }
 
@@ -134,7 +105,9 @@ export function JsonValidator(): ValidatorFn {
     TabsModule,
     TextareaModule,
     TooltipModule,
-    TranslateModule
+    TranslateModule,
+    // components
+    TrimWhitespaceDirective
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './parameter-detail.component.html',
@@ -152,6 +125,7 @@ export class ParameterDetailComponent implements OnChanges {
   private readonly parameterApi = inject(ParametersAPIService)
   private readonly translate = inject(TranslateService)
   private readonly msgService = inject(PortalMessageService)
+  private readonly destroyRef = inject(DestroyRef)
 
   public loading = false
   public exceptionKey: string | undefined = undefined
@@ -216,10 +190,12 @@ export class ParameterDetailComponent implements OnChanges {
       this.formGroup.patchValue(data) // fill what exist
       // clear value field if special type
       if (['boolean', 'object'].includes(typeof data.value)) this.formGroup.controls['value'].setValue(null)
-      // manage specifics for value fields
-      this.manageValueFormFields(data.value, 'valueType', 'valueBoolean', 'valueObject')
-      this.manageValueFormFields(data.importValue, 'importValueType', 'importValueBoolean', 'importValue')
+      // set type and value in form fields
+      this.setFormTypeAndValue(data.value, 'valueType', 'valueBoolean', 'valueObject')
+      this.setFormTypeAndValue(data.importValue, 'importValueType', 'importValueBoolean', 'importValue')
     }
+    // enable/disable value fields according to the (possibly reset) value type
+    this.onValueTypeChange(this.formGroup.controls['valueType'].value)
     switch (this.changeMode) {
       case 'COPY':
         this.formGroup.enable()
@@ -244,8 +220,36 @@ export class ParameterDetailComponent implements OnChanges {
     }
   }
 
+  /**
+   * Enable/disable the value fields depending on the selected value type.
+   * Disabled controls are excluded from validation and from the payload.
+   * Called from the template when the value type select button changes.
+   */
+  public onValueTypeChange(type: string | null): void {
+    const valueControl = this.formGroup.controls['value']
+    const valueObjectControl = this.formGroup.controls['valueObject']
+    switch (type) {
+      case 'NUMBER':
+      case 'STRING':
+        valueObjectControl.disable()
+        valueControl.enable()
+        valueControl.updateValueAndValidity()
+        break
+      case 'OBJECT':
+        valueObjectControl.enable()
+        valueObjectControl.updateValueAndValidity() // force value & form validation
+        valueControl.disable()
+        break
+      case 'BOOLEAN':
+      default:
+        valueObjectControl.disable()
+        valueControl.disable()
+        break
+    }
+  }
+
   // find out value type and fill special form fields
-  private manageValueFormFields(val: any, typeField: string, booleanField: string, objectField: string): void {
+  private setFormTypeAndValue(val: any, typeField: string, booleanField: string, objectField: string): void {
     const type = val !== undefined && val !== null ? typeof val : 'unknown'
     this.formGroup.controls[typeField].setValue(type.toUpperCase())
     if (type === 'boolean') this.formGroup.controls[booleanField].setValue(val)
@@ -262,7 +266,10 @@ export class ParameterDetailComponent implements OnChanges {
     this.exceptionKey = undefined
     this.parameterApi
       .getParameterById({ id: id })
-      .pipe(finalize(() => (this.loading = false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => (this.loading = false))
+      )
       .subscribe({
         next: (data) => {
           this.parameter = data
@@ -314,16 +321,19 @@ export class ParameterDetailComponent implements OnChanges {
           description: this.formGroup.controls['description'].value,
           value: this.getValue(['valueType', 'value', 'valueBoolean', 'valueObject'])
         }
-        this.parameterApi.updateParameter({ id: this.parameter?.id, parameterUpdate: param }).subscribe({
-          next: () => {
-            this.msgService.success({ summaryKey: 'ACTIONS.EDIT.MESSAGE.OK' })
-            this.onDialogHide(true)
-          },
-          error: (err) => {
-            this.createErrorMessage(err)
-            console.error('updateParameter', err)
-          }
-        })
+        this.parameterApi
+          .updateParameter({ id: this.parameter?.id, parameterUpdate: param })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.msgService.success({ summaryKey: 'ACTIONS.EDIT.MESSAGE.OK' })
+              this.onDialogHide(true)
+            },
+            error: (err) => {
+              this.createErrorMessage(err)
+              console.error('updateParameter', err)
+            }
+          })
       }
       if (['COPY', 'CREATE'].includes(this.changeMode)) {
         const param: ParameterCreate = {
@@ -334,16 +344,19 @@ export class ParameterDetailComponent implements OnChanges {
           applicationId: this.formGroup.controls['applicationId'].value,
           value: this.getValue(['valueType', 'value', 'valueBoolean', 'valueObject'])
         }
-        this.parameterApi.createParameter({ parameterCreate: param }).subscribe({
-          next: () => {
-            this.msgService.success({ summaryKey: 'ACTIONS.CREATE.MESSAGE.OK' })
-            this.onDialogHide(true)
-          },
-          error: (err) => {
-            this.createErrorMessage(err)
-            console.error('createParameter', err)
-          }
-        })
+        this.parameterApi
+          .createParameter({ parameterCreate: param })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.msgService.success({ summaryKey: 'ACTIONS.CREATE.MESSAGE.OK' })
+              this.onDialogHide(true)
+            },
+            error: (err) => {
+              this.createErrorMessage(err)
+              console.error('createParameter', err)
+            }
+          })
       }
     } else this.logFormErrors()
   }
@@ -355,14 +368,30 @@ export class ParameterDetailComponent implements OnChanges {
         val = this.formGroup.controls[field[2]].value
         if (!val) val = false
         break
-      case 'OBJECT':
-        val = JSON.parse(this.formGroup.controls[field[3]].value)
-        break
       case 'NUMBER':
         val = this.formGroup.controls[field[1]].value * 1
         break
-      default:
-        val = this.formGroup.controls[field[1]].value + ''
+      case 'OBJECT': {
+        // the control is validated by JsonValidator, but be defensive:
+        // a parse failure must not break the save with an uncaught exception
+        const raw = this.formGroup.controls[field[3]].value
+        if (raw === null || raw === undefined || raw === '') {
+          val = null
+        } else {
+          try {
+            val = JSON.parse(raw)
+          } catch {
+            val = null
+          }
+        }
+        break
+      }
+      default: {
+        const raw = this.formGroup.controls[field[1]].value
+        // null/undefined must not become the string "null"/"undefined"
+        val = raw === null || raw === undefined ? null : raw + ''
+        break
+      }
     }
     return val
   }

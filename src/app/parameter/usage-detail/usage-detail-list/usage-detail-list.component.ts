@@ -2,19 +2,21 @@ import { DatePipe } from '@angular/common'
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core'
 import { ReactiveFormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { TooltipModule } from 'primeng/tooltip'
-import { FloatLabelModule } from 'primeng/floatlabel'
-import { CheckboxModule } from 'primeng/checkbox'
-import { FieldsetModule } from 'primeng/fieldset'
+
 import { ButtonModule } from 'primeng/button'
-import { TableModule } from 'primeng/table'
+import { DividerModule } from 'primeng/divider'
+import { FieldsetModule } from 'primeng/fieldset'
+import { FloatLabelModule } from 'primeng/floatlabel'
 import { MessageModule } from 'primeng/message'
 import { InputTextModule } from 'primeng/inputtext'
+import { TableModule } from 'primeng/table'
 import { TextareaModule } from 'primeng/textarea'
+import { TooltipModule } from 'primeng/tooltip'
 
 import { AngularAcceleratorModule } from '@onecx/angular-accelerator'
 
 import { Parameter } from 'src/app/shared/generated'
+import { Utils } from 'src/app/shared/utils'
 import { ExtendedHistory } from '../../usage-search/usage-search.component'
 
 interface Column {
@@ -42,8 +44,8 @@ type ExtendedColumn = Column & {
   imports: [
     AngularAcceleratorModule,
     ButtonModule,
-    CheckboxModule,
     DatePipe,
+    DividerModule,
     FieldsetModule,
     FloatLabelModule,
     InputTextModule,
@@ -136,8 +138,7 @@ export class UsageDetailListComponent {
   public filteredColumns: Column[] = this.columns.filter((a) => a['active'] === true)
 
   public onCalcDuration(start: string, end: string): string {
-    if (!start || start === '' || !end || end === '') return ''
-    return new Date(Date.parse(end) - Date.parse(start)).toUTCString().split(' ')[4]
+    return Utils.calcDuration(start, end)
   }
 
   // display pretty JSON

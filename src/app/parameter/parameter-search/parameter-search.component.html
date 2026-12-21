@@ -14,6 +14,7 @@
       type="SEARCH"
       [actions]="actions"
       [criteria]="criteria"
+      [ocxLoadingIndicator]="loading"
       [usedProducts]="metaData.usedProducts"
       (searchEmitter)="onSearch($event)"
       (resetSearchEmitter)="onCriteriaReset()"
@@ -23,10 +24,6 @@
       @if (exceptionKey || exceptionKeyMeta) {
         <p-message id="pam_search_message_error" severity="error" styleClass="m-3 w-fit">
           {{ exceptionKey ? (exceptionKey | translate) : (exceptionKeyMeta ?? '' | translate) }}
-        </p-message>
-      } @else if (loading) {
-        <p-message id="pam_search_message_loading" severity="info" styleClass="m-3 w-fit">
-          {{ 'ACTIONS.LOADING' | translate }}
         </p-message>
       } @else {
         <ocx-interactive-data-view
@@ -234,12 +231,15 @@
           </ng-template>
           <!-- applicationId column -->
           <ng-template pTemplate="applicationIdIdTableCell" let-rowObject="rowObject">
+            @let productName = getProductDisplayName(rowObject['productName'], metaData.allProducts);
+            @let appName =
+              getAppDisplayName(rowObject['productName'], rowObject['applicationId'], metaData.allProducts);
             <div class="max-w-30rem">
-              <div class="text-responsive">
-                {{ getProductDisplayName(rowObject['productName'], metaData.allProducts) }}
+              <div class="text-responsive" [pTooltip]="productName" tooltipPosition="top" tooltipEvent="hover">
+                {{ productName }}
               </div>
-              <div class="text-responsive">
-                {{ getAppDisplayName(rowObject['productName'], rowObject['applicationId'], metaData.allProducts) }}
+              <div class="text-responsive" [pTooltip]="appName" tooltipPosition="top" tooltipEvent="hover">
+                {{ appName }}
               </div>
             </div>
           </ng-template>
@@ -269,14 +269,16 @@
       }
     </ocx-content>
     <!-- DETAIL -->
-    <app-parameter-detail
-      [visible]="displayDetailDialog"
-      (visibleChange)="onCloseDetail($event)"
-      [parameter]="item4Detail"
-      [allProducts]="metaData.allProducts"
-      [changeMode]="changeMode"
-      [dateFormat]="dateFormat"
-    ></app-parameter-detail>
+    @if (metaData) {
+      <app-parameter-detail
+        [visible]="displayDetailDialog"
+        (visibleChange)="onCloseDetail($event)"
+        [parameter]="item4Detail"
+        [allProducts]="metaData.allProducts"
+        [changeMode]="changeMode"
+        [dateFormat]="dateFormat"
+      ></app-parameter-detail>
+    }
   }
 </ocx-portal-page>
 

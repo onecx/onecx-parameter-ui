@@ -89,5 +89,30 @@ describe('ParameterDeleteComponent', () => {
         detailKey: errorResponse.error.message
       })
     })
+
+    it('should fallback to a status-based message if error body has no message', () => {
+      // HttpErrorResponse shape: status on the error itself, error body without message
+      const errorResponse = { status: 404, statusText: 'Not Found', error: null }
+      parametersApiSpy.deleteParameter.and.returnValue(throwError(() => errorResponse))
+      spyOn(console, 'error')
+
+      component.onDeleteParameter({ id: 'parameterId' } as any)
+
+      expect(msgServiceSpy.error).toHaveBeenCalledOnceWith({
+        summaryKey: 'ACTIONS.DELETE.MESSAGE.NOK',
+        detailKey: 'EXCEPTIONS.HTTP_STATUS_404.PARAMETER'
+      })
+    })
+
+    it('should not throw if the error response is completely empty', () => {
+      parametersApiSpy.deleteParameter.and.returnValue(throwError(() => ({})) as any)
+      spyOn(console, 'error')
+
+      expect(() => component.onDeleteParameter({ id: 'parameterId' } as any)).not.toThrow()
+      expect(msgServiceSpy.error).toHaveBeenCalledOnceWith({
+        summaryKey: 'ACTIONS.DELETE.MESSAGE.NOK',
+        detailKey: 'EXCEPTIONS.HTTP_STATUS_0.PARAMETER'
+      })
+    })
   })
 })

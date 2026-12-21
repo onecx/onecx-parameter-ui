@@ -257,4 +257,60 @@ describe('util functions', () => {
       expect(Utils.displayEqualityState(data1, data2)).toBe('FALSE')
     })
   })
+
+  describe('calcDuration', () => {
+    it('should format minutes and seconds', () => {
+      expect(Utils.calcDuration('2024-01-01T01:00:00Z', '2024-01-01T01:10:00Z')).toBe('00:10:00')
+    })
+
+    it('should keep days instead of wrapping around the clock', () => {
+      // 26 hours must NOT render as '02:00:00'
+      expect(Utils.calcDuration('2024-01-01T00:00:00Z', '2024-01-02T02:00:00Z')).toBe('1 day 02:00:00')
+    })
+
+    it('should use plural for multiple days', () => {
+      expect(Utils.calcDuration('2024-01-01T00:00:00Z', '2024-01-04T12:30:15Z')).toBe('3 days 12:30:15')
+    })
+
+    it('should handle reversed timestamps', () => {
+      expect(Utils.calcDuration('2024-01-02T02:00:00Z', '2024-01-01T00:00:00Z')).toBe('1 day 02:00:00')
+    })
+
+    it('should return empty string for missing values', () => {
+      expect(Utils.calcDuration('', '2024-01-01T01:10:00Z')).toBe('')
+      expect(Utils.calcDuration('2024-01-01T01:00:00Z', '')).toBe('')
+    })
+
+    it('should return empty string for unparsable timestamps', () => {
+      expect(Utils.calcDuration('not-a-date', '2024-01-01T01:10:00Z')).toBe('')
+      expect(Utils.calcDuration('2024-01-01T01:00:00Z', 'also-not')).toBe('')
+    })
+  })
+
+  describe('isFiniteNumber', () => {
+    it('should accept numbers', () => {
+      expect(Utils.isFiniteNumber(123)).toBeTrue()
+      expect(Utils.isFiniteNumber(-4.5)).toBeTrue()
+      expect(Utils.isFiniteNumber(0)).toBeTrue()
+    })
+
+    it('should accept numeric strings', () => {
+      expect(Utils.isFiniteNumber('123')).toBeTrue()
+      expect(Utils.isFiniteNumber('1e5')).toBeTrue()
+      expect(Utils.isFiniteNumber('-4.5')).toBeTrue()
+    })
+
+    it('should reject non-numeric values', () => {
+      expect(Utils.isFiniteNumber('abc')).toBeFalse()
+      expect(Utils.isFiniteNumber('')).toBeFalse()
+      expect(Utils.isFiniteNumber('   ')).toBeFalse()
+      expect(Utils.isFiniteNumber('Infinity')).toBeFalse()
+      expect(Utils.isFiniteNumber(Infinity)).toBeFalse()
+      expect(Utils.isFiniteNumber(NaN)).toBeFalse()
+      expect(Utils.isFiniteNumber(null)).toBeFalse()
+      expect(Utils.isFiniteNumber(undefined)).toBeFalse()
+      expect(Utils.isFiniteNumber(true)).toBeFalse()
+      expect(Utils.isFiniteNumber({})).toBeFalse()
+    })
+  })
 })

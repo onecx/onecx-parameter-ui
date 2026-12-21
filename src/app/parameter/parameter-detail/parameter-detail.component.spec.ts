@@ -1,10 +1,12 @@
 import { Component } from '@angular/core'
-import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing'
+import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { provideHttpClient } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { FormControlStatus, FormGroup, FormsModule } from '@angular/forms'
 import { By } from '@angular/platform-browser'
+import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { of, throwError } from 'rxjs'
+
 import { SelectItem } from 'primeng/api'
 
 import { PortalMessageService, UserService } from '@onecx/angular-integration-interface'
@@ -64,6 +66,7 @@ describe('ParameterDetailComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideNoopAnimations(), // render p-dialog content synchronously without animation waits
         provideTranslateTestingService({
           de: require('/src/assets/i18n/de.json'),
           en: require('/src/assets/i18n/en.json')
@@ -401,6 +404,27 @@ describe('ParameterDetailComponent', () => {
       component.onSave()
     })
 
+    it('should reject non-numeric strings for a NUMBER parameter', () => {
+      component.formGroup.controls['valueType'].setValue('NUMBER')
+      component.formGroup.controls['value'].setValue('abc')
+      expect(component.formGroup.valid).toBeFalse()
+    })
+
+    it('should reject Infinity for a NUMBER parameter', () => {
+      component.formGroup.controls['valueType'].setValue('NUMBER')
+      component.formGroup.controls['value'].setValue(Infinity)
+      expect(component.formGroup.valid).toBeFalse()
+    })
+
+    it('should accept numeric strings and exponents for a NUMBER parameter', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('NUMBER')
+      component.formGroup.controls['value'].setValue('1e5')
+      expect(component.formGroup.valid).toBeTrue()
+      component.onSave()
+      expect(msgServiceSpy.success).toHaveBeenCalledWith({ summaryKey: 'ACTIONS.CREATE.MESSAGE.OK' })
+    })
+
     it('should create a OBJECT parameter - valid object', () => {
       apiServiceSpy.createParameter.and.returnValue(of({}))
 
@@ -586,6 +610,105 @@ describe('ParameterDetailComponent', () => {
     })
   })
 
+  describe('value type handling (pure validator + explicit enable/disable)', () => {
+    it('TypeValidator should return null for a set value and an error object otherwise', () => {
+      component.formGroup.controls['valueType'].setValue('STRING')
+      expect(component.formGroup.controls['valueType'].errors).toBeNull()
+
+      component.formGroup.controls['valueType'].setValue(null)
+      expect(component.formGroup.controls['valueType'].errors).toEqual({ required: true })
+    })
+
+    it('TypeValidator should not mutate sibling controls', () => {
+      // freshly constructed form: both value fields are enabled by default
+      expect(component.formGroup.controls['value'].enabled).toBeTrue()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+
+      // running the validator must not disable/enable anything by itself
+      component.formGroup.controls['valueType'].setValue('STRING')
+      component.formGroup.controls['valueType'].updateValueAndValidity()
+      expect(component.formGroup.controls['value'].enabled).toBeTrue()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+    })
+
+    it('onValueTypeChange should enable/disable the value fields', () => {
+      component.onValueTypeChange('STRING')
+      expect(component.formGroup.controls['value'].enabled).toBeTrue()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeFalse()
+
+      component.onValueTypeChange('OBJECT')
+      expect(component.formGroup.controls['value'].enabled).toBeFalse()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+
+      component.onValueTypeChange('BOOLEAN')
+      expect(component.formGroup.controls['value'].enabled).toBeFalse()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeFalse()
+
+      component.onValueTypeChange('UNKNOWN')
+      expect(component.formGroup.controls['value'].enabled).toBeFalse()
+      expect(component.formGroup.controls['valueObject'].enabled).toBeFalse()
+    })
+
+    it('prepareForm should apply value type field states for loaded data', () => {
+      const p: Parameter = { ...parameterBase, value: { a: '1' } }
+      apiServiceSpy.getParameterById.and.returnValue(of(p))
+      component.changeMode = 'EDIT'
+      component.parameter = p
+
+      component.ngOnChanges()
+
+      expect(component.formGroup.controls['valueType'].value).toBe('OBJECT')
+      expect(component.formGroup.controls['valueObject'].enabled).toBeTrue()
+    })
+  })
+
+  describe('getValue safety (no uncaught exceptions, no "null" strings)', () => {
+    beforeEach(() => {
+      component.visible = true
+      component.changeMode = 'CREATE'
+      component.parameter = undefined
+      component.ngOnChanges()
+      component.formGroup.controls['productName'].setValue('product')
+      component.formGroup.controls['applicationId'].setValue('app')
+      component.formGroup.controls['name'].setValue('parameterName')
+    })
+
+    it('should send null instead of the string "null" for an empty STRING value', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('STRING')
+      component.formGroup.controls['value'].setValue(null)
+      component.onSave()
+
+      expect(apiServiceSpy.createParameter).toHaveBeenCalledOnceWith({
+        parameterCreate: jasmine.objectContaining({ value: null })
+      })
+    })
+
+    it('should not throw and send null for an unparseable OBJECT value', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('OBJECT')
+      // bypass the JsonValidator to simulate a value that slipped through
+      component.formGroup.controls['valueObject'].setValue('{invalid json')
+      component.formGroup.controls['valueObject'].setErrors(null)
+
+      expect(() => component.onSave()).not.toThrow()
+      expect(apiServiceSpy.createParameter).toHaveBeenCalledOnceWith({
+        parameterCreate: jasmine.objectContaining({ value: null })
+      })
+    })
+
+    it('should send null for an empty OBJECT value', () => {
+      apiServiceSpy.createParameter.and.returnValue(of({}))
+      component.formGroup.controls['valueType'].setValue('OBJECT')
+      component.formGroup.controls['valueObject'].setValue(null)
+      component.onSave()
+
+      expect(apiServiceSpy.createParameter).toHaveBeenCalledOnceWith({
+        parameterCreate: jasmine.objectContaining({ value: null })
+      })
+    })
+  })
+
   /*
    * UI ACTIONS
    */
@@ -624,32 +747,72 @@ describe('ParameterDetailComponent', () => {
     })
   })
 
-  // Reason: This waits for a solution
-  xdescribe('Value trimming', () => {
+  describe('Value trimming', () => {
+    // NOTE: this block uses its OWN fixture (not the shared one) because the shared
+    // fixture renders the component once with visible=false; the @if(visible && parameter)
+    // block then never re-renders when the inputs are set later. Inputs must be set
+    // BEFORE the first detectChanges() for the dialog content to render.
+    let trimFixture: ComponentFixture<ParameterDetailComponent>
+    let trimComponent: ParameterDetailComponent
+
     beforeEach(() => {
-      const p: Parameter = { ...parameterBase, value: 'text' }
-      apiServiceSpy.getParameterById.and.returnValue(of(p))
-      component.changeMode = 'EDIT'
-      component.parameter = p
-
-      component.ngOnChanges()
-
-      expect(component.formGroup.valid).toBeTrue()
+      trimFixture = TestBed.createComponent(ParameterDetailComponent)
+      trimComponent = trimFixture.componentInstance
+      trimComponent.visible = true
+      trimComponent.allProducts = allProducts
+      trimComponent.changeMode = 'CREATE' // keeps all inputs enabled
+      trimComponent.parameter = { ...parameterBase }
+      trimComponent.ngOnChanges()
+      trimComponent.activeTab = '1' // VALUE tab renders the value textarea
+      trimFixture.detectChanges()
     })
 
-    it('should trim the value on model change: value is of type string', fakeAsync(() => {
-      const inputElement = fixture.debugElement.query(By.css('input#pam_detail_form_value'))
-      inputElement.nativeElement.dispatchEvent(new Event('input'))
-      inputElement.nativeElement.value = '  test  '
-      fixture.detectChanges()
-      tick(300)
+    it('should NOT trim while typing - internal whitespaces are kept', () => {
+      const textareaElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_value'))
+      textareaElement.nativeElement.value = '  a sentence with whitespaces  '
+      textareaElement.nativeElement.dispatchEvent(new Event('input'))
+      trimFixture.detectChanges()
 
-      expect(component.formGroup?.get('value')?.value).toBe('test')
-    }))
+      expect(trimComponent.formGroup?.get('value')?.value).toBe('  a sentence with whitespaces  ')
+      expect(textareaElement.nativeElement.value).toBe('  a sentence with whitespaces  ')
+    })
+
+    it('should trim leading/trailing whitespace on blur only', () => {
+      const textareaElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_value'))
+      textareaElement.nativeElement.value = '  trimmed text  '
+      textareaElement.nativeElement.dispatchEvent(new Event('input'))
+      textareaElement.nativeElement.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+      trimFixture.detectChanges()
+      expect(trimComponent.formGroup?.get('value')?.value).toBe('trimmed text')
+      expect(textareaElement.nativeElement.value).toBe('trimmed text')
+    })
+
+    it('should leave already trimmed input untouched on blur', () => {
+      const textareaElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_value'))
+      textareaElement.nativeElement.value = 'test'
+      textareaElement.nativeElement.dispatchEvent(new Event('input'))
+      textareaElement.nativeElement.dispatchEvent(new FocusEvent('blur'))
+      trimFixture.detectChanges()
+
+      expect(trimComponent.formGroup?.get('value')?.value).toBe('test')
+    })
+
+    it('should trim the description input on blur', () => {
+      trimComponent.activeTab = '0' // PROPS tab renders the description textarea
+      trimFixture.detectChanges()
+      const descriptionElement = trimFixture.debugElement.query(By.css('textarea#pam_detail_form_description'))
+      descriptionElement.nativeElement.value = '  a description  '
+      descriptionElement.nativeElement.dispatchEvent(new Event('input'))
+      descriptionElement.nativeElement.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+      trimFixture.detectChanges()
+
+      expect(trimComponent.formGroup?.get('description')?.value).toBe('a description')
+      expect(descriptionElement.nativeElement.value).toBe('a description')
+    })
   })
 })
 
-/* Test modification of built-in Angular class registerOnChange at top of the file  */
+/* The trim behavior is scoped to a directive; verify it does NOT patch global prototypes */
 @Component({
   template: `<input type="text" [(ngModel)]="value" />`,
   imports: [FormsModule]
@@ -657,7 +820,7 @@ describe('ParameterDetailComponent', () => {
 class TestComponent {
   value: any = ''
 }
-describe('DefaultValueAccessor prototype modification', () => {
+describe('Global DefaultValueAccessor is NOT modified', () => {
   let component: TestComponent
   let fixture: ComponentFixture<TestComponent>
   let inputElement: HTMLInputElement
@@ -675,11 +838,11 @@ describe('DefaultValueAccessor prototype modification', () => {
     inputElement = fixture.nativeElement.querySelector('input')
   })
 
-  it('should trim the value on model change: value is of type string', () => {
+  it('should keep whitespace for inputs outside of the trim directive', () => {
     inputElement.value = '  test  '
     inputElement.dispatchEvent(new Event('input'))
     fixture.detectChanges()
 
-    expect(component.value).toBe('test')
+    expect(component.value).toBe('  test  ')
   })
 })

@@ -7,23 +7,38 @@
 @include ocx-interactive-data-view-fixes;
 
 @include table-inline-buttons;
-@include table-zebra-rows;
+@include p-table-zebra-rows;
 @include table-responsive-columns;
 @include dialog-footer-buttons;
 @include fix-pi-icon-colors;
 
 :host ::ng-deep {
-  .ocx-content > div {
+  .ocx-content .ocx-card {
     margin-bottom: 0;
     padding: 0.5rem;
+    box-shadow:
+      rgba(60, 64, 67, 0.3) 0px 1px 2px 0px,
+      rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
   }
 
   .p-datatable {
     .p-datatable-thead > tr > th {
       border-bottom-width: 2px;
     }
-    thead th:first-child {
-      text-align: center;
+    thead th {
+      white-space: nowrap;
+      &:first-child,
+      &:nth-child(5),
+      &:nth-child(7) {
+        text-align: center;
+      }
+    }
+    tbody td {
+      &:first-child,
+      &:nth-child(5),
+      &:nth-child(7) {
+        text-align: center;
+      }
     }
   }
   --table-body-cell-padding: 0.5rem;
