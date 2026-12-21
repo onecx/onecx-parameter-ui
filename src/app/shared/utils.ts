@@ -66,7 +66,9 @@ export const Utils = {
     const seconds = totalSeconds % 60
     const pad = (v: number): string => String(v).padStart(2, '0')
     const clock = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
-    return days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} ${clock}` : clock
+    if (days === 0) return clock
+    const dayLabel = days === 1 ? 'day' : 'days'
+    return `${days} ${dayLabel} ${clock}`
   },
 
   /**
