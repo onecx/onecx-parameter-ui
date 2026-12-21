@@ -236,11 +236,6 @@ export class ParameterDetailComponent implements OnChanges {
     const valueControl = this.formGroup.controls['value']
     const valueObjectControl = this.formGroup.controls['valueObject']
     switch (type) {
-      case 'BOOLEAN':
-      default:
-        valueObjectControl.disable()
-        valueControl.disable()
-        break
       case 'NUMBER':
       case 'STRING':
         valueObjectControl.disable()
@@ -250,6 +245,11 @@ export class ParameterDetailComponent implements OnChanges {
       case 'OBJECT':
         valueObjectControl.enable()
         valueObjectControl.updateValueAndValidity() // force value & form validation
+        valueControl.disable()
+        break
+      case 'BOOLEAN':
+      default:
+        valueObjectControl.disable()
         valueControl.disable()
         break
     }
