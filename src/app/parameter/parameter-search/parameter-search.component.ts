@@ -42,6 +42,7 @@ import {
   ParametersAPIService,
   Product
 } from 'src/app/shared/generated'
+import { TooltipOnOverflowDirective } from 'src/app/shared/tooltip-on-overflow.directive'
 import { Utils } from 'src/app/shared/utils'
 import { ParameterCriteriaComponent } from '../parameter-criteria/parameter-criteria.component'
 import { ParameterDetailComponent } from '../parameter-detail/parameter-detail.component'
@@ -103,6 +104,7 @@ export type ProductAbstract = {
     InputTextModule,
     MessageModule,
     RippleModule,
+    TooltipOnOverflowDirective,
     TooltipModule,
     TranslateModule,
     // components

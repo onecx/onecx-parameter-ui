@@ -171,9 +171,14 @@
           <!-- name column -->
           <ng-template pTemplate="nameIdTableCell" let-rowObject="rowObject">
             <div
+              #nameOverflow="appTooltipOnOverflow"
+              appTooltipOnOverflow
               class="text-ellipsis-2-lines word-break-all"
               [class.min-w-8rem]="rowObject['displayName']?.length > 15"
               [style.min-width]="rowObject['displayName']?.length > 15 ? '8rem' : ''"
+              [pTooltip]="nameOverflow.isOverflowing ? rowObject['displayName'] : ''"
+              tooltipPosition="top"
+              tooltipEvent="hover"
             >
               {{ rowObject['displayName'] }}
             </div>
@@ -182,9 +187,14 @@
           <ng-template pTemplate="valueIdTableCell" let-rowObject="rowObject">
             @let value = rowObject['value'] ?? rowObject['importValue'];
             <div
+              #valueOverflow="appTooltipOnOverflow"
+              appTooltipOnOverflow
               class="text-ellipsis-2-lines word-break-all"
               [class.min-w-10rem]="(value ?? '').length > 15"
               [style.min-width]="(value ?? '').length > 15 ? '10rem' : ''"
+              [pTooltip]="valueOverflow.isOverflowing ? rowObject['displayValue'] : ''"
+              tooltipPosition="top"
+              tooltipEvent="hover"
             >
               {{ rowObject['displayValue'] }}
             </div>
